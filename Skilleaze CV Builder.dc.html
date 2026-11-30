@@ -36,16 +36,16 @@ var ps=ls.join('\n').split(/\n\s*\n/).map(function(p){return p.trim().replace(/^
 <title>Skilleaze Internal CV Portal · ATS CV</title><meta name="robots" content="noindex,nofollow">
 
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Lato:wght@400;700;900&family=Open+Sans:wght@400;700&display=swap" rel="stylesheet">
-<script src="./cv-builder/cv-engine.js?v=20261130.6"></script>
+<script src="./cv-builder/cv-engine.js?v=20261130.7"></script>
 <script src="./cv-builder/muneez.js?v=38"></script>
 <script src="./cv-builder/portal-config.js?v=38"></script>
 <script src="./cv-builder/portal-store.js?v=39"></script>
-<script src="./cv-builder/rich-text.js?v=20261130.6"></script>
+<script src="./cv-builder/rich-text.js?v=20261130.7"></script>
 <script src="./cv-builder/photo-crop.js?v=38"></script>
 <script src="./cv-builder/sk-ui.js?v=38"></script>
 <script src="./cv-builder/pdf-export.js?v=40"></script>
 <script src="./cv-builder/docx-dom.js?v=38"></script>
-<script src="./cv-builder/cv-import.js?v=20261130.6"></script>
+<script src="./cv-builder/cv-import.js?v=20261130.7"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
 <script src="https://unpkg.com/docx@8.5.0/build/index.umd.js"></script>
@@ -886,7 +886,7 @@ class Component extends DCLogic {
     const seg=on=>`background:${on?'#FFFFFF':'transparent'};color:${on?'#042D7C':'#2C3E50'};border:none;border-radius:999px;padding:7px 14px;font:inherit;font-weight:900;font-size:13px;cursor:pointer;box-shadow:${on?'0 1px 4px rgba(0,0,0,.1)':'none'};white-space:nowrap`;
     const need=fn=>()=>{if(!cv){this.create();return;}fn();};
     const free=s.mode==='free',st=s.step;const show=i=>free||st===i;
-    const RWX=(old,val)=>{const R=window.SKRT;old=old==null?'':String(old);if(!R||!R.isRich(old))return val;if(R.plain(old)===val)return old;const m=/^<span style="display:block;text-align:(center|right|justify)">/.exec(old);if(!m)return val;const h=String(val).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');return '<span style="display:block;text-align:'+m[1]+'">'+h+'</span>';};const PV=v=>{const R=window.SKRT;return R&&R.isRich(v)?R.plain(v):(v==null?'':v);};
+    const RWX=(old,val)=>{const R=window.SKRT;old=old==null?'':String(old);if(!R||!R.isRich(old))return val;if(R.plain(old)===val)return old;const m=/^<span style="display:block;text-align:(center|right|justify)">/.exec(old);const rw=R.rewrap?R.rewrap(old,val):val;if(!m)return rw;const h=R.isRich(rw)?rw:String(val).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');return '<span style="display:block;text-align:'+m[1]+'">'+h+'</span>';};const PV=v=>{const R=window.SKRT;return R&&R.isRich(v)?R.plain(v):(v==null?'':v);};
     const f=k=>e=>{const val=k==='summary'&&window.SKRT&&SKRT.reflow?SKRT.reflow(e.target.value,'para'):e.target.value;this.upd(x=>{x[k]=RWX(x[k],val);});};
     const on={};['name','title','sub','location','phone','email','email2','website','linkedin','extraLine','summary','langs'].forEach(k=>on[k]=f(k));
     const lf=(arr,i,k)=>e=>{const val=(k==='b'||(arr==='extra'&&k==='items'))&&window.SKRT&&SKRT.reflow?SKRT.reflow(e.target.value,'bullets'):e.target.value;this.upd(x=>{x[arr][i][k]=RWX(x[arr][i][k],val);});};

@@ -185,5 +185,18 @@ function reflow(v,mode){v=String(v??'');if(!/\n|<br\s*\/?>/i.test(v))return v;
     const join=a&&b&&!BUL.test(b)&&a.length>=35&&(mode==='bullets'?(/^[a-z(]/.test(b)&&!/[.!?;:]$/.test(a)):(/^[a-z(0-9]/.test(b)||!/[.!?:]$/.test(a)));
     out=join?out.replace(/\s+$/,'')+' '+segs[i].replace(/^\s+/,''):out+brk[i-1]+segs[i];}
   return out;}
-window.SKRT={__full:true,reflow,unwrap,fixAmp,clean,isRich,plain,html,toEdit,fromEdit,show,hide,runs,paras,align,numbering,photoPng};
+
+// Keep inline formatting (bold/italic/underline/colour/size spans) when a field is edited as plain text in the form:
+// unchanged lines keep their rich version; changed lines get each formatted phrase re-applied if that phrase is still there.
+function rewrap(old,val){old=String(old==null?'':old);val=String(val==null?'':val);
+  const E=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const P=s=>String(s).replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,'&');
+  const inner=old.replace(/^<span style="display:block;text-align:[a-z]+">([\s\S]*)<\/span>$/,'$1');
+  const oldLines=inner.split(/<br\s*\/?>|\n|<\/(?:p|div|li)>/i).map(x=>x.replace(/<\/?(?:p|div|li|ul|ol)\b[^>]*>/gi,''));
+  const byPlain=new Map();oldLines.forEach(h=>{const k=P(h).trim();if(k&&!byPlain.has(k))byPlain.set(k,h);});
+  const marks=[];const rx=/<(b|strong|i|em|u|span|font)\b[^>]*>([^<]{1,200})<\/\1>/gi;let m;while((m=rx.exec(inner))){const t=P(m[2]).trim();if(t.length>=2)marks.push({open:m[0].slice(0,m[0].indexOf('>')+1),close:'</'+m[1]+'>',t});}
+  const out=val.split('\n').map(line=>{const k=line.trim();if(byPlain.has(k))return byPlain.get(k).trim();let h=E(line);
+    marks.forEach(mk=>{const et=E(mk.t);const i=h.indexOf(et);if(i<0)return;const before=h.slice(0,i);if((before.match(/</g)||[]).length!==(before.match(/>/g)||[]).length)return;h=before+mk.open+et+mk.close+h.slice(i+et.length);});return h;});
+  const res=out.join('<br>');return /<(b|strong|i|em|u|span|font)\b/i.test(res)?res:val;}
+window.SKRT={__full:true,rewrap,reflow,unwrap,fixAmp,clean,isRich,plain,html,toEdit,fromEdit,show,hide,runs,paras,align,numbering,photoPng};
 })();
