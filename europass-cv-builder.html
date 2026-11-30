@@ -38,18 +38,18 @@ var ps=ls.join('\n').split(/\n\s*\n/).map(function(p){return p.trim().replace(/^
 <title>Skilleaze Internal CV Portal · Europass CV</title><meta name="robots" content="noindex,nofollow">
 
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Lato:wght@400;700;900&family=Open+Sans:wght@400;700&display=swap" rel="stylesheet">
-<script src="./cv-builder/sk-update.js?v=20261130.7"></script>
-<script src="./cv-builder/cv-engine.js?v=20261130.7"></script>
-<script src="./cv-builder/europass-engine.js?v=20261130.7"></script>
+<script src="./cv-builder/sk-update.js?v=20261130.8"></script>
+<script src="./cv-builder/cv-engine.js?v=20261130.8"></script>
+<script src="./cv-builder/europass-engine.js?v=20261130.8"></script>
 <script src="./cv-builder/muneez.js?v=20261109.2"></script>
 <script src="./cv-builder/portal-config.js?v=20261109.2"></script>
 <script src="./cv-builder/portal-store.js?v=20261110.2"></script>
-<script src="./cv-builder/rich-text.js?v=20261130.7"></script>
+<script src="./cv-builder/rich-text.js?v=20261130.8"></script>
 <script src="./cv-builder/photo-crop.js?v=20261109.2"></script>
 <script src="./cv-builder/sk-ui.js?v=20261109.2"></script>
-<script src="./cv-builder/pdf-export.js?v=20261130.7"></script>
+<script src="./cv-builder/pdf-export.js?v=20261130.8"></script>
 <script src="./cv-builder/docx-dom.js?v=20261118u"></script>
-<script src="./cv-builder/cv-import.js?v=20261130.7"></script>
+<script src="./cv-builder/cv-import.js?v=20261130.8"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
 <script src="https://unpkg.com/docx@8.5.0/build/index.umd.js"></script>
@@ -777,7 +777,7 @@ class Component extends DCLogic {
       const cols=two?[it.filter(x=>x.x<vw*0.42),it.filter(x=>x.x>=vw*0.42)]:[it];
       for(const col of cols){col.sort((a,b)=>b.y-a.y||a.x-b.x);const lines=[];for(const x of col){const ln=lines[lines.length-1];if(ln&&Math.abs(ln.y-x.y)<Math.max(2,x.h*0.45)){ln.p.push(x);}else lines.push({y:x.y,h:x.h,p:[x]});}
         let py=null;for(const ln of lines){ln.p.sort((a,b)=>a.x-b.x);let s='';let ex=null;for(const p of ln.p){if(ex!==null&&p.x-ex>1.5&&!/\s$/.test(s)&&!/^\s/.test(p.s))s+=' ';s+=p.s;ex=p.x+p.w;}if(py!==null&&py-ln.y>ln.h*1.9)t+='\n';t+=s.trim()+'\n';py=ln.y;}t+='\n';}}return t;}
-  cleanImport(j){if(window.SKPH)Object.assign(j,window.SKPH(j));const EXC=/^(linked|you|java|power|type|post|my|face|whats|mac|word|hub|git|share|one|quick|sales|drop|data|web|smart|tik|mail|chat|free|fire|auto|photo|google|net|play|app|swift|team|zoom|mc|mac|de|van|la)$/i;const glue=s=>String(s||'').replace(/([a-z0-9.)])(\s*)(LinkedIn|Nationality|Current Location|Availability|References|Academic Transcripts|Study Period|Result Published|Institution|Platform|Published)\b/g,(m,a,sp,b)=>a+' · '+b).replace(/([A-Za-z]*?)([a-z]{2})([A-Z][a-z]{2,})/g,(m,a,b,c)=>EXC.test(a+b)?m:a+b+' '+c).replace(/\s*,\s*\./g,'.').replace(/\(\s*\)/g,'').replace(/[ \t]{2,}/g,' ').replace(/\s+([,.;:])/g,'$1').replace(/^\s*·\s*/,'').trim();
+  cleanImport(j){{const R=window.SKRT;const DEC=x=>x.replace(/&nbsp;/gi,' ').replace(/&lt;/gi,'<').replace(/&gt;/gi,'>').replace(/&quot;/gi,'"').replace(/&apos;|&#0*39;/gi,"'").replace(/&#(\d{1,5});/g,(m,n)=>String.fromCharCode(+n)).replace(/&amp;/gi,'&');const W=o=>{if(Array.isArray(o))return o.map(W);if(o&&typeof o==='object'){Object.keys(o).forEach(k=>{if(!/^photo/.test(k))o[k]=W(o[k]);});return o;}if(typeof o==='string'&&/&(?:amp|lt|gt|quot|apos|nbsp|#\d{1,5});/i.test(o)&&!(R&&R.isRich&&R.isRich(o)))return DEC(o);return o;};W(j);}if(window.SKPH)Object.assign(j,window.SKPH(j));const EXC=/^(linked|you|java|power|type|post|my|face|whats|mac|word|hub|git|share|one|quick|sales|drop|data|web|smart|tik|mail|chat|free|fire|auto|photo|google|net|play|app|swift|team|zoom|mc|mac|de|van|la)$/i;const glue=s=>String(s||'').replace(/([a-z0-9.)])(\s*)(LinkedIn|Nationality|Current Location|Availability|References|Academic Transcripts|Study Period|Result Published|Institution|Platform|Published)\b/g,(m,a,sp,b)=>a+' · '+b).replace(/([A-Za-z]*?)([a-z]{2})([A-Z][a-z]{2,})/g,(m,a,b,c)=>EXC.test(a+b)?m:a+b+' '+c).replace(/\s*,\s*\./g,'.').replace(/\(\s*\)/g,'').replace(/[ \t]{2,}/g,' ').replace(/\s+([,.;:])/g,'$1').replace(/^\s*·\s*/,'').trim();
     const junk=x=>/^\s*(and|&|,|\.|-|–|•|or)?\s*$/i.test(String(x||''));const lines=t=>String(t||'').split(/\n/).map(x=>window.SKDB?window.SKDB(x):x).map(glue).filter(x=>!junk(x)).join('\n');
     ['name','title','sub','location','phone','summary','langs'].forEach(k=>{if(typeof j[k]==='string')j[k]=glue(j[k]);});['email','email2','website','linkedin'].forEach(k=>{if(typeof j[k]==='string')j[k]=j[k].trim();});{const LS=this._links||[];this._links=[];if(!(window.SKLKN&&SKLKN(j.linkedin))){const u=LS.find(x=>/linkedin\.com\/(in|pub)\//i.test(x));if(u)j.linkedin=u;}if(!/@/.test(String(j.email||''))){const m=LS.find(x=>/^mailto:/i.test(x));if(m)j.email=decodeURIComponent(m.replace(/^mailto:/i,'').split('?')[0]);}if(!/@/.test(String(j.email2||''))){const e1=String(j.email||'').toLowerCase();const m2=LS.map(x=>/^mailto:/i.test(x)?decodeURIComponent(x.replace(/^mailto:/i,'').split('?')[0]):'').find(x=>/@/.test(x)&&x.toLowerCase()!==e1);if(m2)j.email2=m2;}}
     const PERS=/^(nationality|current location|location|availability|visa|visa status|date of birth|dob|references?|academic transcripts|notice period|marital status|driving licen[cs]e|additional information|personal (details|information))/i;
