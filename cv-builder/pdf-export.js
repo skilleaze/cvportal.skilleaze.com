@@ -67,7 +67,7 @@ async function drawPage(doc,page,fonts){
   while((n=tw.nextNode())){const raw=n.nodeValue;if(!raw||!raw.trim())continue;const el=n.parentElement;if(!el||el.closest('svg'))continue;const cs=getComputedStyle(el);if(cs.display==='none'||cs.visibility==='hidden')continue;
     const col=rgba(cs.color);if(!col)continue;const fsz=parseFloat(cs.fontSize);const slug=famSlug(cs.fontFamily);const bold=isBold(cs.fontWeight);const it=cs.fontStyle==='italic';
     const f0=String(cs.fontFamily).split(',')[0].trim().replace(/^["']|["']$/g,'');let webOk=true;try{webOk=!document.fonts||document.fonts.check((it?'italic ':'')+(bold?'700':'400')+' 16px "'+f0+'"');}catch(e){}const fname=webOk?await ensureFont(doc,fonts,slug,bold,it):null;if(fname)doc.setFont(fname,'normal');else doc.setFont(stdFont(slug),bold&&it?'bolditalic':bold?'bold':it?'italic':'normal');
-    doc.setFontSize(fsz*K);doc.setTextColor(...col);const ls0=cs.letterSpacing==='normal'?0:(parseFloat(cs.letterSpacing)||0);const ls=Math.max(-0.05*fsz,Math.min(ls0,0.06*fsz));const HS=ls0>ls+0.01?1.3:1.12;
+    doc.setFontSize(fsz*K);doc.setTextColor(...col);const ls0=cs.letterSpacing==='normal'?0:(parseFloat(cs.letterSpacing)||0);const ls=Math.max(-0.05*fsz,Math.min(ls0,0.22*fsz));const HS=ls0>ls+0.01?1.3:1.12;
     const tf=cs.textTransform;const T=s=>tf==='uppercase'?s.toUpperCase():tf==='lowercase'?s.toLowerCase():tf==='capitalize'?s.replace(/\b\w/g,c=>c.toUpperCase()):s;
     // collect words with their boxes
     const words=[];const re=/\S+/g;let m;while((m=re.exec(raw))){rng.setStart(n,m.index);rng.setEnd(n,m.index+m[0].length);const rs=[...rng.getClientRects()].filter(x=>x.width>0);if(!rs.length)continue;
