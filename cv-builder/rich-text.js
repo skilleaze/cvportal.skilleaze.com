@@ -94,7 +94,16 @@ function run(k,btn){const n=cur;if(!n)return;n.focus({preventScroll:true});
   if((k==='ul'||k==='ol')&&cur){listify(k);sync();return;}if(k==='undo'||k==='redo'){const b0=n.innerHTML;let en=false;try{en=document.queryCommandEnabled(k);}catch(e){}if(en){try{document.execCommand(k,false,null);}catch(e){}}if(n.innerHTML===b0)hist(k);sync();return;}const C={undo:'undo',redo:'redo',b:'bold',i:'italic',u:'underline',ul:'insertUnorderedList',ol:'insertOrderedList',unlink:'unlink',clear:'removeFormat'}[k];
   try{document.execCommand('styleWithCSS',false,false);}catch(e){}document.execCommand(C,false,null);sync();}
 function listify(k){if(cur&&cur.dataset.ul){cur.dispatchEvent(new CustomEvent('skrt-list',{detail:k,bubbles:false}));return;}const sel=getSelection();const an=sel&&sel.anchorNode;const ae=an&&(an.nodeType===1?an:an.parentElement);let t=cur;if(cur.dataset.ul){const li=ae&&ae.closest('li');if(!li||!cur.contains(li))return;t=li;}
-  const tag=k==='ul'?'UL':'OL';const ex=[...t.querySelectorAll(':scope > ul, :scope > ol')];let html;
+  const tag=k==='ul'?'UL':'OL';
+  /* lists anywhere inside the field (they can sit inside a wrapper span/div): clicking the same list button again removes the bullets */
+  const top=[...t.querySelectorAll('ul,ol')].filter(l=>{const p=l.parentElement&&l.parentElement.closest('ul,ol');return !p||!t.contains(p);});
+  if(top.length&&!t.matches('li')){const same=top.every(l=>l.tagName===tag);
+    top.forEach(l=>{if(same){const h=[...l.children].map(li=>li.innerHTML).filter(x=>x.replace(/<[^>]+>|&nbsp;/g,'').trim()).join('<br>');const tmp=document.createElement('span');tmp.innerHTML=h;const prev=l.previousSibling;const needBr=prev&&!(prev.nodeType===1&&/^(BR|DIV|P)$/.test(prev.tagName))&&String(prev.textContent||'').trim();const frag=document.createDocumentFragment();if(needBr)frag.appendChild(document.createElement('br'));while(tmp.firstChild)frag.appendChild(tmp.firstChild);l.replaceWith(frag);}
+      else{const nl=document.createElement(tag.toLowerCase());if(l.getAttribute('style'))nl.setAttribute('style',l.getAttribute('style'));nl.innerHTML=l.innerHTML;l.replaceWith(nl);}});
+    t.innerHTML=t.innerHTML.replace(/^(\s*<br\s*\/?>)+|(<br\s*\/?>\s*)+$/gi,'');
+    try{t.dispatchEvent(new Event('input',{bubbles:true}));}catch(x){}
+    try{const e=document.createRange();e.selectNodeContents(t);e.collapse(false);sel.removeAllRanges();sel.addRange(e);}catch(x){}return;}
+  const ex=[...t.querySelectorAll(':scope > ul, :scope > ol')];let html;
   if(ex.length){const same=ex.every(l=>l.tagName===tag);html=same?ex.map(l=>[...l.children].map(li=>li.innerHTML).join('<br>')).join('<br>'):t.innerHTML.replace(/<(\/?)(ul|ol)\b/gi,'<$1'+tag.toLowerCase());if(same){const rest=t.cloneNode(true);rest.querySelectorAll(':scope > ul, :scope > ol').forEach(l=>l.remove());const pre=rest.innerHTML.replace(/(<br>)+$/,'');html=(pre?pre+'<br>':'')+html;}}
   else{const parts=t.innerHTML.split(/<br\s*\/?>|<\/div>\s*<div[^>]*>|<\/p>\s*<p[^>]*>/i).map(s=>s.replace(/^<(div|p)[^>]*>|<\/(div|p)>$/gi,'').trim()).filter(s=>s.replace(/<[^>]+>|&nbsp;/g,'').trim());if(!parts.length)parts.push('&nbsp;');html='<'+tag.toLowerCase()+'>'+parts.map(p=>'<li>'+p+'</li>').join('')+'</'+tag.toLowerCase()+'>';}
   if(getComputedStyle(cur).display==='inline'){cur.style.display='inline-block';cur.style.verticalAlign='top';}
