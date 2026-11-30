@@ -36,17 +36,17 @@ var ps=ls.join('\n').split(/\n\s*\n/).map(function(p){return p.trim().replace(/^
 <title>Skilleaze Internal CV Portal · Europass CV</title><meta name="robots" content="noindex,nofollow">
 
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Lato:wght@400;700;900&family=Open+Sans:wght@400;700&display=swap" rel="stylesheet">
-<script src="./cv-builder/cv-engine.js?v=20261130.1"></script>
-<script src="./cv-builder/europass-engine.js?v=20261130.1"></script>
+<script src="./cv-builder/cv-engine.js?v=20261130.2"></script>
+<script src="./cv-builder/europass-engine.js?v=20261130.2"></script>
 <script src="./cv-builder/muneez.js?v=38"></script>
 <script src="./cv-builder/portal-config.js?v=38"></script>
 <script src="./cv-builder/portal-store.js?v=39"></script>
-<script src="./cv-builder/rich-text.js?v=20261130.1"></script>
+<script src="./cv-builder/rich-text.js?v=20261130.2"></script>
 <script src="./cv-builder/photo-crop.js?v=38"></script>
 <script src="./cv-builder/sk-ui.js?v=38"></script>
 <script src="./cv-builder/pdf-export.js?v=40"></script>
 <script src="./cv-builder/docx-dom.js?v=38"></script>
-<script src="./cv-builder/cv-import.js?v=20261130.1"></script>
+<script src="./cv-builder/cv-import.js?v=20261130.2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
 <script src="https://unpkg.com/docx@8.5.0/build/index.umd.js"></script>
@@ -486,7 +486,7 @@ class Component extends DCLogic {
   _pickPhoto(){const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.onchange=ev=>{this.lastKey='';this._onPhoto&&this._onPhoto(ev);};inp.click();}
   _adjustPhoto(){const cv=this.cvObj();const d=cv&&cv.data;if(!d||!d.photo||!window.SKPHOTO){this._pickPhoto();return;}SKPHOTO.open({src:d.photoOrig||d.photo,crop:d.photoOrig?d.photoCrop:{cx:.5,cy:.5,z:1},shape:cv.photoShape,onApply:(u,c)=>{this.lastKey='';this.upd(x=>{x.photo=u;x.photoCrop=c;if(!x.photoOrig)x.photoOrig=d.photo;});},onReplace:()=>this._pickPhoto()});}
   componentDidMount(){
-    this._act=Date.now();this._sec=0;this._mk=()=>{this._act=Date.now();};['keydown','input','pointerdown','wheel','touchstart'].forEach(ev=>document.addEventListener(ev,this._mk,{passive:true,capture:true}));
+    this._act=Date.now();this._sec=0;this._mk=()=>{this._act=Date.now();};['keydown','input','pointerdown','wheel','touchstart'].forEach(ev=>document.addEventListener(ev,this._mk,{passive:true,capture:true}));window.SKHIST=k=>this.histGo(k);this._hk=ev=>{if(!(ev.metaKey||ev.ctrlKey)||ev.altKey)return;const z=String(ev.key).toLowerCase();if(z!=='z'&&z!=='y')return;const ae=document.activeElement;if(ae&&(ae.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)))return;ev.preventDefault();this.histGo(z==='y'||ev.shiftKey?'redo':'undo');};document.addEventListener('keydown',this._hk);
     this._tick=setInterval(()=>{if(document.visibilityState==='visible'&&Date.now()-this._act<90000&&!this.state.ro&&this.authed&&this.cvObj())this._sec+=5;if(this._sec>=60)this.pushCv(true);},5000);
     this._vis=()=>{if(document.visibilityState==='hidden'&&this._sec>0)this.pushCv(true,true);};document.addEventListener('visibilitychange',this._vis);
     this.authed=false;const gate=setInterval(async()=>{if(!window.SKP)return;clearInterval(gate);const me=await SKP.me();if(!me){location.replace(/skilleaze\.com$|vercel\.app$/i.test(location.hostname)?'/':new URL('index.html',location.href).href);return;}const q=new URLSearchParams(location.search);const code=q.get('code');const ro=me.role==='admin';if(ro&&!code){location.replace(/skilleaze\.com$|vercel\.app$/i.test(location.hostname)?'/':new URL('index.html',location.href).href);return;}this.setState({me,ro});if(ro){const st=document.createElement('style');st.textContent='main input,main textarea,main select,main [contenteditable]{pointer-events:none!important;background:#F4F5F7!important}';document.head.appendChild(st);}
@@ -498,7 +498,7 @@ class Component extends DCLogic {
     this._last={cvs:this.state.cvs,cur:this.state.cur,paid:this.state.paid};this.ro=new ResizeObserver(en=>{const w=Math.round(en[0].contentRect.width);if(Math.abs(w-(this._rw||0))<24)return;this._rw=w;this.lastKey='';this.paint();});
     this.wait=setInterval(()=>{if(window.SKCV){clearInterval(this.wait);this.lastKey='';this.paint();}},120);
   }
-  componentWillUnmount(){clearInterval(this._tick);document.removeEventListener('visibilitychange',this._vis);['keydown','input','pointerdown','wheel','touchstart'].forEach(ev=>document.removeEventListener(ev,this._mk,{capture:true}));clearInterval(this.wait);this.ro&&this.ro.disconnect();}
+  componentWillUnmount(){if(this._hk)document.removeEventListener('keydown',this._hk);if(window.SKHIST)window.SKHIST=null;clearInterval(this._tick);document.removeEventListener('visibilitychange',this._vis);['keydown','input','pointerdown','wheel','touchstart'].forEach(ev=>document.removeEventListener(ev,this._mk,{capture:true}));clearInterval(this.wait);this.ro&&this.ro.disconnect();}
   sched(){if(this._raf)return;this._raf=setTimeout(()=>{this._raf=0;try{this.tick();}catch(e){console.warn('skb',e);}},30);}
   tick(){['prev','pick','cover','share','hero'].forEach(k=>{this.els[k]=document.querySelector('[data-skb="'+k+'"]');});const s=this.state,p=this._last||{};
     if(p.cvs!==s.cvs||p.cur!==s.cur||p.paid!==s.paid){try{localStorage.setItem(KEY,JSON.stringify({cvs:s.cvs,cur:s.cur,paid:s.paid}));}catch(e){}this.pushCv();try{}catch(e){this.flash('Storage full: remove the photo or an old CV.');}}
@@ -524,7 +524,7 @@ class Component extends DCLogic {
     if(v==='home'&&this.els.hero&&window.SKCV_MUNEEZ&&window.SKCV_ATS&&this.els.hero.dataset.ep!=='1'){this.els.hero.dataset.ep='1';const el=this.els.hero;const w=el.clientWidth/3-8;const s2=w/794;el.innerHTML=[0,2,4].map(n=>`<div style="height:${1123*s2}px;overflow:hidden;border-radius:6px;background:#fff;box-shadow:0 8px 24px rgba(20,30,60,.12)"><div style="transform:scale(${s2});transform-origin:0 0;width:794px;height:1123px">${window.SKCV.render(window.SKCV_MUNEEZ,n,{}).pages[0]}</div></div>`).join('');}
     if(v==='edit'){const el=this.els.prev,cv=this.cvObj();if(!el||!cv)return;if(this.ro&&!el._ob){this.ro.observe(el.parentNode);el._ob=1;}
       if(el.contains(document.activeElement)&&document.activeElement.dataset&&document.activeElement.dataset.f)return;
-      const key=JSON.stringify([cv.data,cv.tpl,cv.color,cv.font,cv.margin,cv.paper,cv.order,cv.hide,cv.photoMode,cv.photoShape,cv.dateFmt,cv.dateSep,cv.keep,cv.col,cv.coverAlign,cv.fsize,cv.nameSize,cv.titleSize,cv.lh,cv.gap,cv.fitN,cv.tight,cv.cover,this.state.zoom,Math.round(el.parentNode.clientWidth/24)*24]);if(key===this.lastKey&&el.childElementCount)return;this.lastKey=key;
+      const key=JSON.stringify([cv.data,cv.tpl,cv.color,cv.font,cv.margin,cv.paper,cv.order,cv.hide,cv.photoMode,cv.photoShape,cv.dateFmt,cv.dateSep,cv.keep,cv.col,cv.coverAlign,cv.fsize,cv.nameSize,cv.titleSize,cv.lh,cv.gap,cv.ls,cv.lst,cv.jobStack,cv.jobAlign,cv.langFmt,cv.langPlace,cv.fitN,cv.tight,cv.cover,this.state.zoom,Math.round(el.parentNode.clientWidth/24)*24]);if(key===this.lastKey&&el.childElementCount)return;this.lastKey=key;
       clearTimeout(this.pt);this.pt=setTimeout(()=>{const r=this.render1(cv,true);this.pagesCache=this.render1(cv).pages;el.innerHTML=this.pageHtml(r.pages,Math.round(el.parentNode.clientWidth/24)*24-32,this.state.zoom);this.bindEdit(el);if(r.pages.length!==this.state.pages)this.setState({pages:r.pages.length});},120);}
     if(v==='share'){const el=this.els.share;if(!el||!this.state.share)return;const key='s'+Math.round(el.parentNode.clientWidth/24)*24;if(key===this.lastKey)return;this.lastKey=key;if(this.ro&&!el._ob){this.ro.observe(el.parentNode);el._ob=1;}
       const sh=this.state.share;const r=this.render1(sh);el.innerHTML=this.pageHtml(r.pages,Math.round(el.parentNode.clientWidth/24)*24-32);}
@@ -594,7 +594,9 @@ class Component extends DCLogic {
     if(D.summary)o.push((H('summary')||'PROFESSIONAL SUMMARY').toUpperCase(),D.summary,'');if(D.skills.length){o.push((H('skills')||'CORE SKILLS').toUpperCase());D.skills.forEach(k=>o.push(k[0]+': '+k[1]));o.push('');}
     if(D.exp.length){o.push((H('exp')||'WORK EXPERIENCE').toUpperCase());D.exp.forEach(e=>{o.push(e.t+'  '+e.d,e.c);e.b.forEach(b=>o.push('• '+b));o.push('');});}
     if(D.edu.length){o.push((H('edu')||'EDUCATION').toUpperCase());D.edu.forEach(e=>o.push(e[0]+' — '+e[1]+'  '+e[2]));o.push('');}if(D.langs)o.push((H('langs')||'LANGUAGES').toUpperCase(),D.langs,'');D.extra.forEach(x=>{if(x.items.length){o.push(String(x.title||'ADDITIONAL').toUpperCase(),...x.items.map(i=>'• '+i),'');}});return o.filter(v=>v!=null).join('\n').replace(/\n{3,}/g,'\n\n').trim();}
-  save(fn){const id=this.state.cur;this.setState(s=>({cvs:s.cvs.map(c=>{if(c.id!==id)return c;const n=JSON.parse(JSON.stringify(c));fn(n);n.updated=Date.now();return n;})}));}
+  histRec(){const id=this.state.cur;const c0=(this.state.cvs||[]).find(c=>c.id===id);if(!c0||this._hRest)return;if(this._histId!==id){this._hist=[];this._fut=[];this._histId=id;}const now=Date.now();if(now-(this._hT||0)>700){const j=JSON.stringify(c0);if(this._hist[this._hist.length-1]!==j){this._hist.push(j);if(this._hist.length>80)this._hist.shift();}}this._hT=now;this._fut=[];}
+  histGo(k){const id=this.state.cur;const c0=(this.state.cvs||[]).find(c=>c.id===id);if(!c0||this._histId!==id)return false;const A=k==='undo'?this._hist:this._fut,B=k==='undo'?this._fut:this._hist;if(!A||!A.length){this.flash&&this.flash(k==='undo'?'Nothing to undo':'Nothing to redo');return false;}B.push(JSON.stringify(c0));const prev=JSON.parse(A.pop());prev.updated=Date.now();this._hT=0;this.lastKey='';this.setState(s=>({cvs:s.cvs.map(c=>c.id===id?prev:c)}));return true;}
+  save(fn){this.histRec();const id=this.state.cur;this.setState(s=>({cvs:s.cvs.map(c=>{if(c.id!==id)return c;const n=JSON.parse(JSON.stringify(c));fn(n);n.updated=Date.now();return n;})}));}
   upd(fn){this.save(c=>fn(c.data));}
   flash(t){this.setState({toast:t});clearTimeout(this.tt);this.tt=setTimeout(()=>this.setState({toast:''}),2800);}
   create(data,label){if(this.state.ro){this.flash('Admin accounts can view CVs but not create them.');return;}const id=uid();const cv={id,code:window.SKP?SKP.newCode('europass'):'',label:label||'My CV',tpl:0,color:null,font:null,updated:Date.now(),data:Object.assign(blank(),data||{}),cover:{company:'',role:'',to:'',tone:'Professional',jd:'',text:''}};
