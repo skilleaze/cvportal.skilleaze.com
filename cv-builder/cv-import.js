@@ -1,7 +1,7 @@
 // Skilleaze CV import: reads plain CV text into the builder's fields without AI.
 (function(){
 var MON='(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\\.?';
-var PT='(?:'+MON+'\\s*[\'’]?\\d{2,4}|\\d{1,2}[\\/.-]\\d{2,4}|\\d{4})';
+var PT='(?:'+MON+'\\s*[\'’]?\\d{2,4}|(?:19|20)\\d{2}[\\/.-]\\d{1,2}\\b|\\d{1,2}[\\/.-]\\d{2,4}|\\d{4})';
 var RANGE=new RegExp(PT+'\\s*(?:-|–|—|to|till|until)\\s*(?:'+PT+'|present|current|now|till date|to date|date|ongoing)','i');
 var YEAR=/\b(19|20)\d{2}\b/;
 var BUL=/^\s*(?:[•●▪■◦○·\-\*–»✓✔➢➤►]|\d+[.)])\s*/;
@@ -14,19 +14,24 @@ var H=[
  ['certs',/^(?:certifications?|certificates?|licen[cs]es?|courses?|trainings?|professional\s+development)\b/i],
  ['projects',/^(?:projects?|key\s+projects|academic\s+projects)\b/i],
  ['awards',/^(?:awards?|achievements?|honou?rs|accomplishments)\b/i],
- ['ignore',/^(?:interests|hobbies|references?|declaration|personal\s+(?:details|information|data)|contact(?:\s+details)?)\b/i]
+ ['interests',/^(?:interests|hobbies|activities)\b/i],
+ ['refs',/^(?:references?)\b/i],
+ ['pers',/^(?:personal\s+(?:details|information|data|profile)|additional\s+information|other\s+information)\b/i],
+ ['decl',/^(?:declaration)\b/i],
+ ['ignore',/^(?:contact(?:\s+details|\s+information)?)\b/i]
 ];
 function unspace(l){return l.replace(/(?:\b[A-Za-z&]\s){2,}[A-Za-z&]\b/g,function(m){return m.replace(/\s/g,'');});}
 function clean(l){return unspace(l.replace(/\s+/g,' ').trim());}
-var SQ={professionalsummary:'summary',careersummary:'summary',summary:'summary',profile:'summary',professionalprofile:'summary',careerobjective:'summary',objective:'summary',aboutme:'summary',coreskills:'skills',keyskills:'skills',technicalskills:'skills',corecompetencies:'skills',skills:'skills',areasofexpertise:'skills',expertise:'skills',skillsandtools:'skills',professionalexperience:'exp',workexperience:'exp',employmenthistory:'exp',workhistory:'exp',experience:'exp',careerhistory:'exp',education:'edu',academicqualifications:'edu',qualifications:'edu',educationandcertifications:'edu',languages:'langs',relevantexperience:'exp',workexperiences:'exp',employmentrecord:'exp',professionalbackground:'exp',careerexperience:'exp',experiencesummary:'exp',internships:'exp',internshipexperience:'exp',projects:'projects',keyprojects:'projects',academicprojects:'projects',personalprojects:'projects',majorprojects:'projects',projectsundertaken:'projects',projectexperience:'projects',projectdetails:'projects',certifications:'certs',certificates:'certs',licensesandcertifications:'certs',awards:'awards',achievements:'awards',keyachievements:'awards'};
+var SQ={professionalsummary:'summary',careersummary:'summary',summary:'summary',profile:'summary',professionalprofile:'summary',careerobjective:'summary',objective:'summary',aboutme:'summary',coreskills:'skills',keyskills:'skills',technicalskills:'skills',corecompetencies:'skills',skills:'skills',areasofexpertise:'skills',expertise:'skills',skillsandtools:'skills',professionalexperience:'exp',workexperience:'exp',employmenthistory:'exp',workhistory:'exp',experience:'exp',careerhistory:'exp',education:'edu',academicqualifications:'edu',qualifications:'edu',educationandcertifications:'edu',languages:'langs',keyachievements:'awards',achievements:'awards',interests:'interests',hobbies:'interests',references:'refs',personaldetails:'pers',personalinformation:'pers',additionalinformation:'pers',declaration:'decl',relevantexperience:'exp',workexperiences:'exp',employmentrecord:'exp',professionalbackground:'exp',careerexperience:'exp',experiencesummary:'exp',internships:'exp',internshipexperience:'exp',projects:'projects',keyprojects:'projects',academicprojects:'projects',personalprojects:'projects',majorprojects:'projects',projectsundertaken:'projects',projectexperience:'projects',projectdetails:'projects',certifications:'certs',certificates:'certs',licensesandcertifications:'certs',awards:'awards',achievements:'awards',keyachievements:'awards'};
 var NOTH=/\b(manager|engineer|coordinator|officer|executive|assistant|lead|leader|director|consultant|analyst|specialist|supervisor|intern|trainee|technician|developer|designer|administrator|accountant|associate|head|llc|l\.l\.c|ltd|pvt|inc|fze|fzco|w\.l\.l|company|group|management|planning|control|handled|delivered|completed)\b/i;
 function heading(l){if(BUL.test(l))return null;var t=clean(l).replace(/[:：]\s*$/,'');if(!t||/\d/.test(t)&&!/^\d+\.\s/.test(t))return null;t=t.replace(/^\d+\.\s*/,'');var sq=t.toLowerCase().replace(/[^a-z]/g,'');if(t.length<=48&&SQ[sq])return SQ[sq];if(t.length>42||/[.@,;]/.test(t))return null;if(NOTH.test(t))return null;var w=t.split(/\s+/);if(w.length>5)return null;
  if(!(t===t.toUpperCase()||w.every(function(x){return /^[A-Z&\/]/.test(x)||/^(and|of|the|&|in|for)$/i.test(x);})))return null;
  for(var i=0;i<H.length;i++){var m=t.match(H[i][1]);if(m){var rest=t.slice(m[0].length).trim();if(!rest||/^(?:&|and|\/)\s*[A-Za-z][A-Za-z ]{0,30}$/i.test(rest))return H[i][0];}}return null;}
 function nameLike(l){return /^[A-Za-z][A-Za-z.'’\- ]{2,40}$/.test(l)&&l.split(' ').length>=2&&l.split(' ').length<=5&&!heading(l);}
+var COLW=/^(company|employer|organi[sz]ation|role|position|designation|title|job title|location|city|country|place|dates?|duration|period|from|to|years?)$/i;
 function parse(text){
  var HW='PROFESSIONAL SUMMARY|CAREER SUMMARY|SUMMARY|PROFILE|CAREER OBJECTIVE|OBJECTIVE|ABOUT ME|CORE SKILLS|KEY SKILLS|TECHNICAL SKILLS|CORE COMPETENCIES|SKILLS|AREAS OF EXPERTISE|EXPERTISE|PROFESSIONAL EXPERIENCE|WORK EXPERIENCE|EMPLOYMENT HISTORY|WORK HISTORY|EXPERIENCE|EDUCATION|ACADEMIC QUALIFICATIONS|QUALIFICATIONS|CERTIFICATIONS|CERTIFICATES|LICENSES|PROJECTS|KEY PROJECTS|AWARDS|ACHIEVEMENTS|KEY ACHIEVEMENTS|LANGUAGES|INTERESTS|HOBBIES|REFERENCES|DECLARATION|PERSONAL DETAILS';
- var src=String(text||'').replace(/\r/g,'').replace(/\t/g,' ').replace(new RegExp('(^|[^A-Za-z])('+HW+')(?=\\s*[:：]?\\s+[A-Z0-9•●▪\\-])','g'),function(m,a,h,off,str){var before=str.slice(Math.max(0,off-40),off+a.length),after=str.slice(off+m.length,off+m.length+24);if(/^\s*[:：]?\s*(?:LLC|L\.L\.C|LTD|LIMITED|PVT|PRIVATE|CO\b|COMPANY|W\.L\.L|WLL|FZE|FZCO|FZ-LLC|GROUP|INC|&\s*[A-Z])/.test(after))return m;if(h.indexOf(' ')<0&&/[A-Z]{2,}[ ]$/.test(before)&&!/\n[ ]*$/.test(before))return m;return a+'\n'+h+'\n';}).replace(/\s+([•●▪■➢➤►✓✔])\s*/g,'\n$1 ').replace(/(Visa|Availability|Nationality|Notice period)\s*:/g,'\n$1:');
+ var src=String(text||'').replace(/\r/g,'').replace(/\t/g,' ').split('\n').filter(function(l){return !/^\s*(?:page\s*\d+(?:\s*(?:of|\/)\s*\d+)?|\d+\s*(?:of|\/)\s*\d+)\s*$/i.test(l);}).map(function(l){var n=(l.match(/[▪•●■➢➤►]/g)||[]).length;if(n>=2&&l.length<=220){var segs=l.split(/\s*[▪•●■➢➤►]\s*/).filter(function(x){return x.trim();});if(segs.length>=3&&segs.every(function(x){return x.length<=70;})&&!/[.!]\s*$/.test(segs[1]||''))return segs.join(' | ');}return l;}).join('\n').replace(new RegExp('(^|[^A-Za-z])('+HW+')(?=\\s*[:：]?\\s+[A-Z0-9•●▪\\-])','g'),function(m,a,h,off,str){var before=str.slice(Math.max(0,off-40),off+a.length),after=str.slice(off+m.length,off+m.length+24);if(/^\s*[:：]?\s*(?:LLC|L\.L\.C|LTD|LIMITED|PVT|PRIVATE|CO\b|COMPANY|W\.L\.L|WLL|FZE|FZCO|FZ-LLC|GROUP|INC|&\s*[A-Z])/.test(after))return m;if(h.indexOf(' ')<0&&/[A-Z]{2,}[ ]$/.test(before)&&!/\n[ ]*$/.test(before))return m;return a+'\n'+h+'\n';}).replace(/\s+([•●▪■➢➤►✓✔])\s*/g,'\n$1 ').replace(/(Visa|Availability|Nationality|Notice period)\s*:/g,'\n$1:');
  var raw=src.split('\n').map(clean).filter(Boolean);
  var out={name:'',title:'',sub:'',location:'',phone:'',email:'',email2:'',website:'',linkedin:'',summary:'',skills:[],exp:[],edu:[],langs:'',extra:[]};
  var all=raw.join('\n');
@@ -35,7 +40,7 @@ function parse(text){
  var ph=all.match(/(?:\+|00)?\d[\d\s\-().]{7,}\d/);if(ph)out.phone=clean(ph[0]);
  var ws=all.match(/(?:https?:\/\/|www\.)[^\s|,]+/ig);if(ws){for(var w=0;w<ws.length;w++)if(!/linkedin/i.test(ws[w])){out.website=ws[w].replace(/^https?:\/\//,'');break;}}
  var secs={top:[]},cur='top',order=[];
- raw.forEach(function(l){var h=heading(l);if(h){cur=h;if(!secs[cur]){secs[cur]=[];order.push(cur);}return;}(secs[cur]=secs[cur]||[]).push(l);});
+ var HT={};raw.forEach(function(l){var h=heading(l);if(h){cur=h;if(!HT[h])HT[h]=clean(l).replace(/[:：]\s*$/,'').toLowerCase().replace(/\b\w/g,function(c){return c.toUpperCase();});if(!secs[cur]){secs[cur]=[];order.push(cur);}return;}(secs[cur]=secs[cur]||[]).push(l);});
  var top=secs.top||[];
  for(var i=0;i<top.length&&i<6;i++){if(nameLike(top[i])&&!out.name){out.name=top[i].replace(/\b\w/g,function(c){return c.toUpperCase();}).replace(/\B\w+/g,function(c){return c.toLowerCase();});continue;}
   if(out.name&&!out.title&&!/[@\d]|linkedin|www\./i.test(top[i])&&top[i].length<80){out.title=top[i];continue;}}
@@ -52,21 +57,25 @@ function parse(text){
   if(plain.length)cats.unshift({cat:'Core skills',list:plain.join(', ')});out.skills=cats;}
  if(secs.langs)out.langs=secs.langs.map(function(l){return l.replace(BUL,'');}).join(', ').replace(/\s*,\s*,/g,',');
  if(secs.exp){var EJ=[];secs.exp.forEach(function(l){var p=EJ[EJ.length-1];if(p&&!BUL.test(l)&&!RANGE.test(l)&&(/^[a-z0-9(]/.test(l)&&!/^\d{4}/.test(l))&&p.length>40&&!/[.!]$/.test(p)){EJ[EJ.length-1]=p+' '+l;}else EJ.push(l);});secs.exp=EJ;
-  var jobs=[],j=null,lastB=false;
+  var jobs=[],j=null,lastB=false,TC=null;
+  secs.exp=secs.exp.filter(function(l){var sg=l.split(/\s*\|\s*/).map(clean).filter(Boolean);if(sg.length>=3&&sg.every(function(x){return COLW.test(x);})){TC=sg.map(function(x){x=x.toLowerCase();return /company|employer|organi/.test(x)?'c':/role|position|designation|title/.test(x)?'t':/location|city|country|place/.test(x)?'l':'d';});return false;}return true;});
   secs.exp.forEach(function(l){var isB=BUL.test(l)||(j&&j.hdr.length&&(l.length>90||/[.!]$/.test(l)&&l.length>40));
    if(isB){if(!j){j={hdr:[],b:[]};jobs.push(j);}j.b.push(l.replace(BUL,''));lastB=true;return;}
-   if(!j||lastB||j.hdr.length>=3||(RANGE.test(l)&&j.hdr.some(function(x){return RANGE.test(x);}))){j={hdr:[],b:[]};jobs.push(j);}
+   var hasD=j&&j.hdr.some(function(x){return RANGE.test(x);});if(!j||lastB||j.hdr.length>=4||(hasD&&(RANGE.test(l)||j.hdr.length>=3))){j={hdr:[],b:[]};jobs.push(j);}
    j.hdr.push(l);lastB=false;});
-  out.exp=jobs.map(function(x){var d='',h=[];x.hdr.forEach(function(l){var m=l.match(RANGE);if(m&&!d){d=clean(m[0]).replace(/\s*(-|–|—|to)\s*/i,' – ');l=clean(l.replace(m[0],'').replace(/[|,(\[\]\)–-]+\s*$/,'').replace(/^\s*[|,–-]+/,''));}if(l)h.push(l);});
-   var t=h[0]||'',c=h.slice(1).join(' · ');var at=t.match(/^(.+?)\s+(?:at|@|\||–|-|,)\s+(.+)$/);if(at&&!c){t=at[1];c=at[2];}
-   return {t:t,c:c,d:d,b:x.b.join('\n')};}).filter(function(x){return x.t||x.b;});}
+  out.exp=jobs.map(function(x){var d='',h=[];x.hdr.forEach(function(l){var m=l.match(RANGE);if(m&&!d){d=clean(m[0]).replace(/\s*(-|–|—|to)\s*/i,' – ');l=clean(l.replace(m[0],'').replace(/[|,(\[\]\)–—·-]+\s*$/,'').replace(/^\s*[|,–—·-]+/,''));}if(l)h.push(l);});
+   var t=h[0]||'',c=h.slice(1).join(' · ');
+   if(TC&&h.length===1){var sq=h[0].split(/\s*\|\s*/).map(clean).filter(Boolean),nd=TC.filter(function(k){return k!=='d';});if(sq.length===nd.length){var o={};nd.forEach(function(k,i){o[k]=sq[i];});if(o.t||o.c){t=o.t||'';c=[o.c,o.l].filter(Boolean).join(' · ');}}}
+   if(!c&&t){var sg=t.split(/\s*(?:\||·|—|\s[–-]\s)\s*/).map(clean).filter(Boolean);if(sg.length>=2){t=sg[0];c=sg.slice(1).join(' · ');}else{var cm=t.split(/\s*,\s*/).map(clean).filter(Boolean);if(cm.length>=3){t=cm[0];c=cm[1]+' · '+cm.slice(2).join(', ');}else{var at=t.match(/^(.+?)\s+(?:at|@)\s+(.+)$/i);if(at){t=at[1];c=at[2];}}}}
+   return {t:t,c:c,d:d,b:x.b.join('\n')};});
+  var mj=[];out.exp.forEach(function(x){var p=mj[mj.length-1];if(p&&!x.t&&!x.c&&x.d&&!p.d){p.d=x.d;if(x.b)p.b=[p.b,x.b].filter(Boolean).join('\n');return;}if(p&&!x.t&&!x.c&&!x.d&&x.b){p.b=[p.b,x.b].filter(Boolean).join('\n');return;}mj.push(x);});out.exp=mj.filter(function(x){return x.t||x.c||x.d||x.b;});}
  if(secs.edu){var es=[],e=null;
   secs.edu.forEach(function(l){l=l.replace(BUL,'');var deg=/(bachelor|master|b\.?\s?tech|m\.?\s?tech|b\.?\s?e\b|m\.?\s?e\b|mba|bba|bca|mca|b\.?\s?sc|m\.?\s?sc|b\.?\s?com|m\.?\s?com|b\.?\s?a\b|m\.?\s?a\b|ph\.?d|diploma|degree|high school|secondary|higher secondary|12th|10th|hsc|ssc|sslc|puc|certificate in|associate)/i.test(l);
    if(!e||(deg&&e.deg)){e={deg:'',school:'',yrs:''};es.push(e);}
    var m=l.match(RANGE)||l.match(/\b(19|20)\d{2}\b/);if(m&&!e.yrs){e.yrs=clean(m[0]).replace(/\s*(-|–|—|to)\s*/i,' – ');l=clean(l.replace(m[0],'').replace(/[|,(–-]+\s*$/,''));}
    if(!l)return;if(deg&&!e.deg)e.deg=l;else if(!e.school)e.school=l;else if(!e.deg)e.deg=l;});
   out.edu=es.filter(function(x){return x.deg||x.school;});}
- [['certs','Certifications'],['projects','Projects'],['awards','Awards']].forEach(function(p){if(secs[p[0]]&&secs[p[0]].length)out.extra.push({title:p[1],items:secs[p[0]].map(function(l){return l.replace(BUL,'');}).join('\n')});});
+ [['certs','Certifications'],['projects','Projects'],['awards','Awards'],['interests','Interests'],['pers','Additional Information'],['refs','References'],['decl','Declaration']].forEach(function(p){if(secs[p[0]]&&secs[p[0]].length)out.extra.push({title:HT[p[0]]||p[1],items:secs[p[0]].map(function(l){return l.replace(BUL,'');}).join('\n')});});
  return out;}
 function score(j){return (j.name?2:0)+(j.email?1:0)+((j.exp||[]).length?3:0)+((j.edu||[]).length?1:0)+((j.skills||[]).length?1:0);}
 window.SKIMPORT={parse:parse,score:score,range:RANGE};

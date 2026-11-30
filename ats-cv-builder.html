@@ -39,17 +39,18 @@ var ps=ls.join('\n').split(/\n\s*\n/).map(function(p){return p.trim().replace(/^
 <title>Skilleaze Internal CV Portal · ATS CV</title><meta name="robots" content="noindex,nofollow">
 
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Lato:wght@400;700;900&family=Open+Sans:wght@400;700&display=swap" rel="stylesheet">
-<script src="./cv-builder/sk-update.js?v=20261130.4"></script>
-<script src="./cv-builder/cv-engine.js?v=20261130.4"></script>
+<script src="./cv-builder/sk-update.js?v=20261130.5"></script>
+<script src="./cv-builder/cv-engine.js?v=20261130.5"></script>
 <script src="./cv-builder/muneez.js?v=20261109.2"></script>
 <script src="./cv-builder/portal-config.js?v=20261109.2"></script>
 <script src="./cv-builder/portal-store.js?v=20261110.2"></script>
-<script src="./cv-builder/rich-text.js?v=20261130.4"></script>
+<script src="./cv-builder/rich-text.js?v=20261130.5"></script>
 <script src="./cv-builder/photo-crop.js?v=20261109.2"></script>
 <script src="./cv-builder/sk-ui.js?v=20261109.2"></script>
-<script src="./cv-builder/pdf-export.js?v=20261130.4"></script>
+<script src="./cv-builder/pdf-export.js?v=20261130.5"></script>
 <script src="./cv-builder/docx-dom.js?v=20261118u"></script>
-<script src="./cv-builder/cv-import.js?v=20261130.4"></script>
+<script src="./cv-builder/import-check.js?v=20261130.5"></script>
+<script src="./cv-builder/cv-import.js?v=20261130.5"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
 <script src="https://unpkg.com/docx@8.5.0/build/index.umd.js"></script>
@@ -508,6 +509,21 @@ textarea{resize:vertical}
 </div>
 </sc-if>
 
+<sc-if value="{{ ickOpen }}">
+<div style="position:fixed;inset:0;z-index:95;background:rgba(10,20,45,.55);display:flex;align-items:center;justify-content:center;padding:16px">
+<div style="background:#FFFFFF;border-radius:24px;width:min(640px,100%);max-height:calc(100vh - 32px);padding:24px;box-sizing:border-box;display:flex;flex-direction:column;gap:12px;animation:skb-in .3s ease">
+<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px"><div><h2 style="margin:0;font-family:'Cormorant Garamond',serif;font-weight:700;font-size:30px;color:#042D7C">Check the import</h2><div style="font-size:14px;color:#5B6470;line-height:1.5;margin-top:2px">{{ ickLead }}</div></div><span style="{{ ickPctStyle }}">{{ ickPct }}</span></div>
+<div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ ickStats }}" as="t" hint-placeholder-count="3"><span style="background:#EEF2FA;color:#042D7C;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:900">{{ t.t }}</span></sc-for></div>
+<div style="overflow:auto;display:flex;flex-direction:column;gap:12px;min-height:0">
+<sc-if value="{{ ickHasFlags }}"><div style="background:#FFF7E6;border:1px solid #F3D9A4;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:4px"><div style="font-size:12px;font-weight:900;letter-spacing:.06em;color:#7A5B12">EMPTY FIELDS – CHECK IN THE EDITOR</div><sc-for list="{{ ickFlags }}" as="t" hint-placeholder-count="2"><div style="font-size:13px;color:#5B4A1A">• {{ t.t }}</div></sc-for></div></sc-if>
+<sc-if value="{{ ickHasLines }}"><div style="display:flex;flex-direction:column;gap:6px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div style="font-size:12px;font-weight:900;letter-spacing:.06em;color:#5B6470">IN THE ORIGINAL BUT NOT FOUND IN THE PORTAL CV</div><button onClick="{{ ickToggleAll }}" style="all:unset;cursor:pointer;font-size:12px;font-weight:900;color:#053BA0">{{ ickAllLabel }}</button></div>
+<sc-for list="{{ ickLines }}" as="l" hint-placeholder-count="4"><label style="display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border:1px solid #E6E9F0;border-radius:12px;cursor:pointer;font-size:13.5px;color:#2C3E50;line-height:1.45"><input type="checkbox" checked="{{ l.on }}" onChange="{{ l.tog }}" style="margin-top:3px;accent-color:#042D7C"><span style="flex:1;min-width:0"><span style="font-size:11px;font-weight:900;color:#8A919C;margin-right:6px">{{ l.kind }}</span>{{ l.t }}</span></label></sc-for></div></sc-if>
+<sc-if value="{{ ickClean }}"><div style="background:#ECF8F1;border:1px solid #BFE5CF;border-radius:14px;padding:14px;font-size:14px;color:#1E6B43;font-weight:700">Everything in the original CV was found in the portal CV.</div></sc-if>
+</div>
+<div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;padding-top:4px"><sc-if value="{{ ickHasLines }}"><button onClick="{{ ickSkip }}" style="all:unset;cursor:pointer;padding:11px 16px;border-radius:999px;border:1px solid #D6DCE8;color:#2C3E50;font-weight:900;font-size:13.5px">Skip</button><button onClick="{{ ickAdd }}" style="all:unset;cursor:pointer;padding:11px 18px;border-radius:999px;background:#042D7C;color:#FFFFFF;font-weight:900;font-size:13.5px">{{ ickAddLabel }}</button></sc-if><sc-if value="{{ ickClean }}"><button onClick="{{ ickSkip }}" style="all:unset;cursor:pointer;padding:11px 18px;border-radius:999px;background:#042D7C;color:#FFFFFF;font-weight:900;font-size:13.5px">Done</button></sc-if></div>
+</div></div>
+</sc-if>
+
 <sc-if value="{{ toast }}">
 <div style="position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:100;background:#2C3E50;color:#FFFFFF;border-radius:999px;padding:12px 20px;font-size:14px;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,.2);animation:skb-in .25s ease;max-width:calc(100vw - 40px)">{{ toast }}</div>
 </sc-if>
@@ -893,7 +909,7 @@ class Component extends DCLogic {
     const junk=x=>/^\s*(and|&|,|\.|-|–|•|or)?\s*$/i.test(String(x||''));const lines=t=>String(t||'').split(/\n/).map(glue).filter(x=>!junk(x)).join('\n');
     ['name','title','sub','location','phone','summary','langs'].forEach(k=>{if(typeof j[k]==='string')j[k]=glue(j[k]);});['email','email2','website','linkedin'].forEach(k=>{if(typeof j[k]==='string')j[k]=j[k].trim();});{const LS=this._links||[];this._links=[];if(!(window.SKLKN&&SKLKN(j.linkedin))){const u=LS.find(x=>/linkedin\.com\/(in|pub)\//i.test(x));if(u)j.linkedin=u;}if(!/@/.test(String(j.email||''))){const m=LS.find(x=>/^mailto:/i.test(x));if(m)j.email=decodeURIComponent(m.replace(/^mailto:/i,'').split('?')[0]);}if(!/@/.test(String(j.email2||''))){const e1=String(j.email||'').toLowerCase();const m2=LS.map(x=>/^mailto:/i.test(x)?decodeURIComponent(x.replace(/^mailto:/i,'').split('?')[0]):'').find(x=>/@/.test(x)&&x.toLowerCase()!==e1);if(m2)j.email2=m2;}}
     const PERS=/^(nationality|current location|location|availability|visa|visa status|date of birth|dob|references?|academic transcripts|notice period|marital status|driving licen[cs]e|additional information|personal (details|information))/i;
-    const info=[];j.skills=(j.skills||[]).filter(s=>{if(!s)return false;s.cat=glue(s.cat);s.list=glue(s.list);if(PERS.test(s.cat||'')){info.push((s.cat?s.cat+': ':'')+s.list);return false;}return !junk(s.list)||!junk(s.cat);});const sk2=[];j.skills.forEach(s=>{let cur={cat:s.cat,list:[]};sk2.push(cur);for(const p0 of String(s.list).split(/,\s*/)){const p=p0.trim().replace(/\.$/,'');if(!p||junk(p))continue;if(/^[A-Z][A-Z &/-]{5,}$/.test(p)){if(/ADDITIONAL INFORMATION|PERSONAL|OTHER INFORMATION/.test(p)){cur={cat:'__info',list:[]};sk2.push(cur);continue;}cur={cat:p.toLowerCase().replace(/\b\w/g,c=>c.toUpperCase()),list:[]};sk2.push(cur);continue;}cur.list.push(p);}});sk2.filter(x=>x.cat==='__info').forEach(x=>info.push(...x.list));j.skills=sk2.filter(x=>x.cat!=='__info'&&x.list.length).map(x=>({cat:x.cat,list:x.list.join(', ')}));
+    const info=[];j.skills=(j.skills||[]).filter(s=>{if(!s)return false;s.cat=glue(s.cat);s.list=glue(s.list);if(PERS.test(s.cat||'')){info.push((s.cat?s.cat+': ':'')+s.list);return false;}return !junk(s.list)||!junk(s.cat);});const sk2=[];j.skills.forEach(s=>{let cur={cat:s.cat,list:[]};sk2.push(cur);for(const p0 of String(s.list).split(/,\s*/)){const p=p0.trim().replace(/\.$/,'');if(!p||junk(p))continue;if(/^[A-Z][A-Z &/-]{5,}$/.test(p)){if(/ADDITIONAL INFORMATION|PERSONAL|OTHER INFORMATION/.test(p)){cur={cat:'__info',list:[]};sk2.push(cur);continue;}const prev=cur;cur={cat:p.toLowerCase().replace(/\b\w/g,c=>c.toUpperCase()),list:[],_raw:p,_prev:prev};sk2.push(cur);continue;}cur.list.push(p);}});sk2.forEach(x=>{if(x._raw&&!x.list.length&&x._prev&&x._prev.cat!=='__info')x._prev.list.push(x._raw);delete x._raw;delete x._prev;});sk2.filter(x=>x.cat==='__info').forEach(x=>info.push(...x.list));j.skills=sk2.filter(x=>x.cat!=='__info'&&x.list.length).map(x=>({cat:x.cat,list:x.list.join(', ')}));
     j.exp=(j.exp||[]).map(e=>Object.assign(e,{t:glue(e.t),c:glue(e.c),d:glue(e.d),b:lines(((e)=>{const v=[e.b,e.bullets,e.points,e.responsibilities,e.achievements,e.description,e.desc,e.details].find(z=>z&&(Array.isArray(z)?z.length:String(z).trim()));return Array.isArray(v)?v.map(z=>typeof z==='string'?z:(z&&(z.text||z.b))||'').join('\n'):String(v||'').replace(/\r/g,'').replace(/\s+[•▪●◦]\s+/g,'\n');})(e))}));
     const pubs=[];j.edu=(j.edu||[]).filter(e=>{const t=[e.deg,e.school].join(' ');if(/journal|volume|issue|ISSN|publication|IJ[A-Z]{2,}/i.test(t)&&!/universit|college|school|institute of (tech|management)/i.test(e.deg||'')){pubs.push([glue(e.deg),glue(e.school),glue(e.yrs)].filter(Boolean).join(' · '));return false;}e.deg=glue(e.deg);e.school=glue(e.school);e.yrs=glue(e.yrs);return true;});
     j.extra=(j.extra||[]).map(x=>({title:glue(x.title),items:lines(x.items)})).filter(x=>x.items);
@@ -910,11 +926,21 @@ class Component extends DCLogic {
     if(!j||!window.SKIMPORT||window.SKIMPORT.score(j)<2){if(loc){j=loc;via='local';}}
     if(!j||window.SKIMPORT&&window.SKIMPORT.score(j)<2){this.setState({importBusy:''});this.flash('Could not find CV details in that file. Try the Paste text tab.');return;}
     ['skills','exp','edu','extra'].forEach(k=>{if(!Array.isArray(j[k]))j[k]=[];});this.normalizeExp(j);this.cleanImport(j);
+    let ck=null;if(window.SKCHK){try{SKCHK.fillDates(text,j);SKCHK.fillLocations(text,j);ck=SKCHK.check(text,j);
+      if(via==='ai'&&(ck.missing.length||ck.facts.length)){this.setState({importBusy:'Double-checking every detail…'});
+        const miss=[...ck.missing.map(m=>m.line),...ck.facts.map(f=>f.type+': '+f.value)].slice(0,120);
+        try{const keepOrd=j._ord;const base=JSON.parse(JSON.stringify(j));delete base._ord;
+          let r2=await this.aiJSON('You converted a CV into the JSON below, but these lines/details from the original CV are missing from it:\n'+miss.map(x=>'- '+x).join('\n')+'\n\nAdd every missing item to the right place in the JSON, copying the original wording exactly: dates into exp[].d or edu[].yrs, a job location after the employer in exp[].c as "Company · City, Country", skills into skills or the matching extra section, certifications/projects/languages/other sections into their keys (use extra with the original heading as title when nothing fits). Do not remove, shorten or rewrite anything already in the JSON. Do not invent anything. Return the complete JSON with the same keys. JSON only.\n\nJSON:\n'+JSON.stringify(base)+'\n\nORIGINAL CV TEXT:\n'+text.slice(0,60000),110000);
+          if(r2&&r2.cv&&typeof r2.cv==='object')r2=r2.cv;
+          if(r2&&typeof r2==='object'){['skills','exp','edu','extra'].forEach(k=>{if(!Array.isArray(r2[k]))r2[k]=[];});this.normalizeExp(r2);this.cleanImport(r2);SKCHK.fillDates(text,r2);SKCHK.fillLocations(text,r2);
+            const ck2=SKCHK.check(text,r2);const lost=SKCHK.check(SKCHK.text(base),r2).missing.length;
+            if(ck2.missing.length+ck2.facts.length<ck.missing.length+ck.facts.length&&lost<=1){j=r2;if(!j._ord&&keepOrd)j._ord=keepOrd;ck=ck2;}}}catch(e){}}}catch(e){ck=null;}}
     const ORD=j._ord||null;delete j._ord;const into=this.state.importInto&&this.cvObj();
     this.setState({importOpen:false,importBusy:'',pasteText:'',importInto:null});
     if(into){const keep=into.data||{};const merged=Object.assign(blank(),j);if(keep.photo&&!merged.photo&&String(keep.name||'').trim().toLowerCase()===String(merged.name||'').trim().toLowerCase())merged.photo=keep.photo;this._lastPush=null;this.lastKey='';
       this.setState(s=>({cvs:s.cvs.map(c=>c.id===into.id?(()=>{const n=Object.assign({},c,{data:merged,updated:Date.now(),label:(c.label==='My CV'&&j.name)?j.name+' CV':c.label});delete n.order;delete n.hide;if(ORD)n.order=ORD;return n;})():c)}));}
     else{this.create(j,(j.name||'Imported')+' CV');if(ORD)setTimeout(()=>this.save(c=>{c.order=ORD;}),0);}
+    if(ck){const lines=[...ck.missing.map(m=>({t:m.line,kind:m.kind==='missing'?'LINE':'PART',on:true})),...ck.facts.filter(f=>!ck.missing.some(m=>m.line.toLowerCase().includes(String(f.value).toLowerCase()))).map(f=>({t:f.value,kind:f.type.toUpperCase(),on:true}))];this.setState({ick:{lines,flags:ck.flags,stats:ck.stats,pct:ck.pct,via}});return;}
     this.flash(via==='local'?'CV loaded. Check every section; layouts from some files need small fixes.':'CV loaded. Check every detail before downloading.');}
   renderVals(){const o=this._rv();const CH='all:unset;box-sizing:border-box;cursor:pointer;flex:1 1 0;min-width:0;text-align:center;padding:7px 6px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';const on=x=>typeof x.on==='boolean'?x.on:/F1F3F7|EEF2FA|#042D7C;color:#FFFFFF|background:#042D7C/i.test(x.style||'');const fix=l=>(l||[]).map(x=>Object.assign({},x,{cs:CH+(on(x)?'background:#FFFFFF;color:#042D7C;box-shadow:0 1px 3px rgba(4,45,124,.18)':'color:#5B6470')}));
   ['margins','papers','photoModes','photoShapes','breakOpts','pageLimits'].forEach(k=>{o[k]=fix(o[k]);});
@@ -1087,6 +1113,15 @@ class Component extends DCLogic {
       impFile:s.impTab==='file',impLinkedin:s.impTab==='linkedin',impPaste:s.impTab==='paste',pasteText:s.pasteText,setPaste:e=>this.setState({pasteText:e.target.value}),
       importPaste:()=>{if(s.pasteText.trim().length<40){this.flash('Paste a bit more text first.');return;}this._links=[];this.importText(s.pasteText);},
       onImportFile:async e=>{const file=e.target.files[0];if(!file)return;this.setState({importBusy:'Opening file…'});try{const t=await this.extract(file);if(t.trim().length<40)throw 0;await this.importText(t);}catch(err){this.setState({importBusy:''});this.flash('Could not read that file. Try the Paste text tab.');}},
+      ickOpen:!!s.ick,ickLead:s.ick?(s.ick.lines.length?'We compared the uploaded file with the CV built in the portal. Tick what to keep: it is added to a \u201cTo review\u201d section at the end of the CV so you can move it into place.':'We compared the uploaded file with the CV built in the portal.'):'',
+      ickPct:s.ick?s.ick.pct+'% matched':'',ickPctStyle:'flex:none;border-radius:999px;padding:6px 12px;font-weight:900;font-size:13px;'+(s.ick&&s.ick.pct>=97?'background:#ECF8F1;color:#1E6B43':'background:#FFF7E6;color:#7A5B12'),
+      ickStats:s.ick?s.ick.stats.map(t=>({t})):[],ickHasFlags:!!(s.ick&&s.ick.flags.length),ickFlags:s.ick?s.ick.flags.map(t=>({t})):[],
+      ickHasLines:!!(s.ick&&s.ick.lines.length),ickClean:!!(s.ick&&!s.ick.lines.length),
+      ickLines:s.ick?s.ick.lines.map((l,i)=>({t:l.t,kind:l.kind,on:l.on,tog:()=>this.setState(x=>({ick:Object.assign({},x.ick,{lines:x.ick.lines.map((q,k)=>k===i?Object.assign({},q,{on:!q.on}):q)})}))})):[],
+      ickAllLabel:s.ick&&s.ick.lines.every(l=>l.on)?'Untick all':'Tick all',ickToggleAll:()=>this.setState(x=>{const all=x.ick.lines.every(l=>l.on);return {ick:Object.assign({},x.ick,{lines:x.ick.lines.map(q=>Object.assign({},q,{on:!all}))})};}),
+      ickAddLabel:s.ick?(()=>{const n=s.ick.lines.filter(l=>l.on).length;return n?'Add '+n+' item'+(n===1?'':'s')+' to the CV':'Continue';})():'',
+      ickSkip:()=>{this.setState({ick:null});this.flash('CV loaded. Check every detail before downloading.');},
+      ickAdd:()=>{const add=(s.ick.lines||[]).filter(l=>l.on).map(l=>l.kind==='LINE'||l.kind==='PART'?l.t:(l.kind.charAt(0)+l.kind.slice(1).toLowerCase()+': '+l.t));this.setState({ick:null});if(!add.length){this.flash('CV loaded. Check every detail before downloading.');return;}this.lastKey='';this.save(c=>{const d=c.data;d.extra=Array.isArray(d.extra)?d.extra:[];const T='To review (from original CV)';const ex=d.extra.find(x=>x&&x.title===T);if(ex)ex.items=[ex.items,...add].filter(Boolean).join('\n');else d.extra.push({title:T,items:add.join('\n')});});this.flash('Added '+add.length+' item'+(add.length===1?'':'s')+' to \u201cTo review\u201d at the end of the CV. Move each into place, then delete that section.');},
       importBusy:s.importBusy,toast:s.toast
     };
   }
