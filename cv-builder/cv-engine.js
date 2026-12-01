@@ -25,7 +25,7 @@ const SKNL=c=>!String(c||'').trim()||/^(core|key)?\s*(skills|competenc(ies|y)|co
 const SKDB=t=>String(t??'').replace(new RegExp('^((?:\\s|&nbsp;| |<(?!\\/?(?:ul|ol|li)\\b)[^>]+>)*)(?:[•●▪■◦○·‣⁃∙◆◇♦►▸▹➢➣➤➔→⇒✓✔✗❖❑❒⦿⚫⬤□☐]|[-–—*~>](?=\\s|&nbsp;))(?:\\s|&nbsp;| )*'),'$1');window.SKDB=SKDB;
 const SKHD=t=>{const s=String(t||'').trim();return /^#{1,3}\s+\S/.test(SKPL(s))||/^<(b|strong)>(?:(?!<\/?(?:b|strong)>)[\s\S])+<\/\1>$/i.test(s);};
 const SKAH=(items,title)=>{/* auto sub-headings: "Project Management Coursework | RMIT University" followed by its description lines stays one bold line, not a bullet */
- const T=SKPL(title||'');if(/skill|competenc|technical|tools|technolog|expertise|language|interest|hobb|reference/i.test(T))return items;
+ const T=SKPL(title||'');if(/skill|competenc|technical|tools|technolog|expertise|language|interest|hobb|reference|certif|qualif|licen[cs]|accredit|membership|training|course|award|honou?r|achievement/i.test(T))return /certif|qualif|licen[cs]|accredit|membership|training|course|award|honou?r|achievement/i.test(T)?items.map(x=>{const s=String(x??'').trim();return /^<(b|strong)>(?:(?!<\/?(?:b|strong)>)[\s\S])+<\/\1>$/i.test(s)?'<span>'+s+'</span>':x;}):items;/* lists of certificates/awards: every line stays a bullet (a fully bold certificate keeps its bold but is not turned into a heading) */
  const P=t=>SKPL(String(t??'')).replace(/^[\s•▪●◦‣\-–*·]+/,'').trim();
  const desc=t=>{const p=P(t);return !!p&&!SKHD(t)&&(p.length>=55||/[.!]$/.test(p));};
  const cand=(t,k)=>{const s=String(t??''),p=P(s);if(!p||SKHD(s)||s.charAt(0)==='​'||/^[\s]*[•▪●◦‣\-–*]/.test(SKPL(s)))return false;if(p.length<3||p.length>110||/[.;:,!]$/.test(p)||/^[a-z]/.test(p))return false;
