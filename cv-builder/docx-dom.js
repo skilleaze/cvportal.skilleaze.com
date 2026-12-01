@@ -23,7 +23,7 @@ async function runs(X,node,out,st){
       if(!out.length||out[out.length-1]._br)t=t.replace(/^ /,'');if(!t)continue;
       if(cs.textTransform==='uppercase')t=t.toUpperCase();else if(cs.textTransform==='lowercase')t=t.toLowerCase();
       const o={text:t,font:fam(cs),size:hp(parseFloat(cs.fontSize)||14),bold:(parseInt(cs.fontWeight)||400)>=600,italics:cs.fontStyle==='italic',color:hex(cs.color)||'000000'};
-      const ls=parseFloat(cs.letterSpacing);if(ls)o.characterSpacing=tw(ls);if(/underline/.test(cs.textDecorationLine||''))o.underline={};
+      const ls=parseFloat(cs.letterSpacing);if(ls)o.characterSpacing=tw(ls);{let u=false,s=false;for(let de=p;de&&de.nodeType===1&&!/^(LI|P|DIV|TD|TH|H[1-6]|BODY)$/.test(de.tagName);de=de.parentElement){const dl=getComputedStyle(de).textDecorationLine||'';if(/underline/.test(dl))u=true;if(/line-through/.test(dl))s=true;}if(!u&&/underline/.test(cs.textDecorationLine||''))u=true;if(u)o.underline={};if(s)o.strike=true;}
       const r=new X.TextRun(o);out.push(r);}
     else if(n.nodeType===1){if(!visible(n)&&n.tagName!=='BR')continue;
       if(n.tagName==='BR'){const r=new X.TextRun({break:1});r._br=1;out.push(r);continue;}

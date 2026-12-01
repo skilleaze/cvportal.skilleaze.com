@@ -2,7 +2,7 @@
    the floating editing toolbar, and Word (DOCX) helpers. Plain text stays plain; formatted text is stored as a small safe HTML subset. */
 (function(){
 if(window.SKRT&&window.SKRT.__full)return;
-const RICH=/<\/?(b|strong|i|em|u|a|span|font|ul|ol|li|br|div|p)\b/i;
+const RICH=/<\/?(b|strong|i|em|u|s|strike|del|a|span|font|ul|ol|li|br|div|p)\b/i;
 const escT=t=>String(t??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const fixAmp=s=>String(s??'').replace(/&amp;(?:amp;)+/g,'&amp;');
 const unAmp=s=>String(s??'').replace(/&(?:amp;)+/g,'&');
@@ -22,14 +22,15 @@ function walk(node,out,top){
     if(t==='b'||t==='strong'||(n.style&&(n.style.fontWeight==='bold'||+n.style.fontWeight>=600))&&t!=='span'){out.push(h?'<b>'+h+'</b>':'');continue;}
     if(t==='i'||t==='em'){out.push(h?'<i>'+h+'</i>':'');continue;}
     if(t==='u'){out.push(h?'<u>'+h+'</u>':'');continue;}
+    if(t==='s'||t==='strike'||t==='del'){out.push(h?'<s>'+h+'</s>':'');continue;}
     if(t==='a'){const href=n.getAttribute('href')||'';if(/^(https?:|mailto:|tel:)/i.test(href)&&h)out.push('<a href="'+escA(href)+'">'+h+'</a>');else out.push(h);continue;}
     if(t==='ul'||t==='ol'){if(h)out.push('<'+t+' style="margin:4px 0;padding-left:20px">'+h+'</'+t+'>');continue;}
     if(t==='li'){out.push('<li style="margin:0 0 2px">'+h+'</li>');continue;}
-    let col='',w='',st='',dec='',al='',ff='';
+    let col='',w='',st='',dec='',al='',ff='',fz='';
     if(t==='font'){col=hex(n.getAttribute('color'));ff=fam(n.getAttribute('face'));}
-    if(n.style){col=col||hex(n.style.color);w=n.style.fontWeight;st=n.style.fontStyle;dec=n.style.textDecorationLine||n.style.textDecoration||'';al=n.style.textAlign;ff=ff||fam(n.style.fontFamily);}
-    let x=h;if(w==='bold'||+w>=600)x='<b>'+x+'</b>';if(st==='italic')x='<i>'+x+'</i>';if(/underline/.test(dec))x='<u>'+x+'</u>';
-    if((col||ff)&&x)x='<span style="'+(col?'color:'+col+';':'')+(ff?'font-family:'+ff:'')+'">'+x+'</span>';
+    if(n.style){col=col||hex(n.style.color);w=n.style.fontWeight;st=n.style.fontStyle;dec=n.style.textDecorationLine||n.style.textDecoration||'';al=n.style.textAlign;ff=ff||fam(n.style.fontFamily);const z=String(n.style.fontSize||'');if(/^(0?\.\d+|[12](\.\d+)?)em$/.test(z)&&Math.abs(parseFloat(z)-1)>0.01)fz=z;}
+    let x=h;if(w==='bold'||+w>=600)x='<b>'+x+'</b>';if(st==='italic')x='<i>'+x+'</i>';if(/underline/.test(dec))x='<u>'+x+'</u>';if(/line-through/.test(dec))x='<s>'+x+'</s>';
+    if((col||ff||fz)&&x)x='<span style="'+(col?'color:'+col+';':'')+(ff?'font-family:'+ff+';':'')+(fz?'font-size:'+fz:'')+'">'+x+'</span>';
     if(t==='div'||t==='p'){if(ALIGN.test(al||'')&&x)x='<span style="display:block;text-align:'+al+'">'+x+'</span>';out.push((out.length&&!/<br>$/.test(out[out.length-1])?'<br>':'')+x);continue;}
     if(ALIGN.test(al||'')&&t==='span'&&/display:\s*block/.test(n.getAttribute('style')||''))x='<span style="display:block;text-align:'+al+'">'+x+'</span>';
     out.push(x);
@@ -41,7 +42,7 @@ function isRich(s){return RICH.test(String(s??''));}
 function plain(s){s=String(s??'');if(!isRich(s))return unAmp(s);s=fixAmp(s);const d=document.createElement('div');d.innerHTML=s.replace(/<br\s*\/?>/gi,'\n').replace(/<\/li>/gi,'\n');return d.textContent.replace(/\n{3,}/g,'\n\n').trim();}
 // value -> safe HTML for display (plain strings are escaped)
 function html(s){s=String(s??'');return isRich(s)?clean(s):escT(unAmp(s));}
-function hasFormat(h){return /<(b|i|u|a|span|ul|ol|li)\b/.test(h);}
+function hasFormat(h){return /<(b|i|u|s|a|span|ul|ol|li)\b/.test(h);}
 // prepare a field for editing: alignment wrapper moves onto the element itself
 function toEdit(n,v){v=String(v??'');const u=unwrap(v);const al=u[0];const wrapped=u[1]!==v;v=u[1];
   n.innerHTML=(wrapped||isRich(v))?clean(v):escT(unAmp(v)).replace(/\n/g,'<br>');if(al&&al!=='left'){n.style.textAlign=al;if(getComputedStyle(n).display==='inline')n.style.display='block';}else{n.style.textAlign='';}n.dataset.al=al&&al!=='left'?al:'';}
@@ -50,13 +51,13 @@ function fromEdit(n,multiline){let h=clean(n.innerHTML).replace(/&nbsp;/g,' ');h
   if(!multiline)h=h.replace(/<br>/g,' ');h=h.trim();if(!plain(h).trim())return '';return al&&al!=='left'?'<span style="display:block;text-align:'+al+'">'+h+'</span>':h;}
 
 /* ---------- toolbar ---------- */
-const I={clear:'<path d="m7 21-4.3-4.3a1 1 0 0 1 0-1.4l9.6-9.6a1 1 0 0 1 1.4 0l5.6 5.6a1 1 0 0 1 0 1.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/>',undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',redo:'<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',
+const I={s:'<path d="M16 4H9a3 3 0 0 0-2.83 4"/><path d="M14 12a4 4 0 0 1 0 8H6"/><path d="M4 12h16"/>',fsUp:'<path d="M3.5 13h6"/><path d="m2 16 4.5-9 4.5 9"/><path d="M18 16V7"/><path d="m14 11 4-4 4 4"/>',fsDown:'<path d="M3.5 13h6"/><path d="m2 16 4.5-9 4.5 9"/><path d="M18 7v9"/><path d="m14 12 4 4 4-4"/>',clear:'<path d="m7 21-4.3-4.3a1 1 0 0 1 0-1.4l9.6-9.6a1 1 0 0 1 1.4 0l5.6 5.6a1 1 0 0 1 0 1.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/>',undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',redo:'<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',
  b:'<path d="M6 4h8a4 4 0 0 1 0 8H6z"/><path d="M6 12h9a4 4 0 0 1 0 8H6z"/>',i:'<path d="M19 4h-9M14 20H5M15 4 9 20"/>',u:'<path d="M6 4v6a6 6 0 0 0 12 0V4"/><path d="M4 20h16"/>',
  color:'<path d="m5 16 7-13 7 13"/><path d="M7.5 11.5h9"/>',left:'<path d="M3 6h18M3 12h12M3 18h16"/>',center:'<path d="M3 6h18M6 12h12M4 18h16"/>',right:'<path d="M3 6h18M9 12h12M5 18h16"/>',justify:'<path d="M3 6h18M3 12h18M3 18h18"/>',
  ul:'<path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4" cy="6" r="1.2"/><circle cx="4" cy="12" r="1.2"/><circle cx="4" cy="18" r="1.2"/>',ol:'<path d="M10 6h11M10 12h11M10 18h11"/><path d="M4 4v4M3 8h2M3 12.5a1 1 0 0 1 2 0c0 .8-2 1.5-2 2.5h2M3 17h1.5a1 1 0 0 1 0 2H3"/>',
  link:'<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',unlink:'<path d="M18.8 13.2 21 11a5 5 0 0 0-7-7l-2.2 2.2M5.2 10.8 3 13a5 5 0 0 0 7 7l2.2-2.2M8 2v3M2 8h3M16 22v-3M22 16h-3"/>'};
-const TIP={font:'Font',undo:'Undo',redo:'Redo',b:'Bold',i:'Italic',u:'Underline',color:'Text colour',left:'Align left',center:'Align centre',right:'Align right',justify:'Justify',ul:'Bullet list',ol:'Numbered list',link:'Add link',unlink:'Remove link',clear:'Clear formatting'};
-const GROUPS=[['undo','redo'],['font'],['b','i','u','color'],['left','center','right','justify'],['ul','ol'],['link','unlink','clear']];
+const TIP={s:'Strikethrough',fsUp:'Larger text',fsDown:'Smaller text',font:'Font',undo:'Undo',redo:'Redo',b:'Bold',i:'Italic',u:'Underline',color:'Text colour',left:'Align left',center:'Align centre',right:'Align right',justify:'Justify',ul:'Bullet list',ol:'Numbered list',link:'Add link',unlink:'Remove link',clear:'Clear formatting'};
+const GROUPS=[['undo','redo'],['font','fsDown','fsUp'],['b','i','u','s','color'],['left','center','right','justify'],['ul','ol'],['link','unlink','clear']];
 let bar=null,pal=null,cur=null,accent='#042D7C';
 function css(){if(document.getElementById('skrt-css'))return;const s=document.createElement('style');s.id='skrt-css';s.textContent=`
 .skrt{position:fixed;z-index:2147482000;display:flex;align-items:center;gap:2px;background:#FFFFFF;border:1px solid #E3E4E8;border-radius:14px;box-shadow:0 14px 36px rgba(4,45,124,.16);padding:5px;font-family:Lato,system-ui,sans-serif;max-width:calc(100vw - 16px);overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
@@ -91,9 +92,44 @@ function run(k,btn){const n=cur;if(!n)return;n.focus({preventScroll:true});
   if(k==='font'){if(pal){closePal();return;}openFont(btn);return;}
   if(['left','center','right','justify'].includes(k)){n.dataset.al=k==='left'?'':k;n.style.textAlign=k==='left'?'':k;if(k!=='left'&&getComputedStyle(n).display==='inline')n.style.display='block';sync();return;}
   if(k==='link'){const sel=getSelection();if(!sel||sel.isCollapsed){alert('Select the text you want to link first.');return;}const r=sel.getRangeAt(0).cloneRange();let u=prompt('Link address (https://…, mailto: or tel:)','https://');if(!u)return;u=u.trim();if(!/^(https?:|mailto:|tel:)/i.test(u))u=(/@/.test(u)?'mailto:':'https://')+u.replace(/^\/+/,'');sel.removeAllRanges();sel.addRange(r);document.execCommand('createLink',false,u);sync();return;}
-  if((k==='ul'||k==='ol')&&cur){listify(k);sync();return;}if(k==='undo'||k==='redo'){const b0=n.innerHTML;let en=false;try{en=document.queryCommandEnabled(k);}catch(e){}if(en){try{document.execCommand(k,false,null);}catch(e){}}if(n.innerHTML===b0)hist(k);sync();return;}const C={undo:'undo',redo:'redo',b:'bold',i:'italic',u:'underline',ul:'insertUnorderedList',ol:'insertOrderedList',unlink:'unlink',clear:'removeFormat'}[k];
+  if((k==='ul'||k==='ol')&&cur){listify(k);sync();return;}if(k==='undo'||k==='redo'){const b0=n.innerHTML;let en=false;try{en=document.queryCommandEnabled(k);}catch(e){}if(en){try{document.execCommand(k,false,null);}catch(e){}}if(n.innerHTML===b0)hist(k);sync();return;}if(k==='fsUp'||k==='fsDown'){resize(k==='fsUp'?1:-1);return;}const C={s:'strikeThrough',undo:'undo',redo:'redo',b:'bold',i:'italic',u:'underline',ul:'insertUnorderedList',ol:'insertOrderedList',unlink:'unlink',clear:'removeFormat'}[k];
   try{document.execCommand('styleWithCSS',false,false);}catch(e){}document.execCommand(C,false,null);sync();}
-function listify(k){if(cur&&cur.dataset.ul){cur.dispatchEvent(new CustomEvent('skrt-list',{detail:k,bubbles:false}));return;}const sel=getSelection();const an=sel&&sel.anchorNode;const ae=an&&(an.nodeType===1?an:an.parentElement);let t=cur;if(cur.dataset.ul){const li=ae&&ae.closest('li');if(!li||!cur.contains(li))return;t=li;}
+
+/* Font size for the selected text: one step = 10% of the field's own size, kept between 70% and 180%.
+   Stored as a relative size (em) so it follows the CV's text size and page fitting. */
+function resize(d){const n=cur;if(!n)return;const sel=getSelection();if(!sel||!sel.rangeCount)return;let rg=sel.getRangeAt(0);
+  if(sel.isCollapsed||!n.contains(rg.commonAncestorContainer)){rg=document.createRange();rg.selectNodeContents(n);sel.removeAllRanges();sel.addRange(rg);}
+  const base=parseFloat(getComputedStyle(n).fontSize)||13;let el=rg.startContainer.nodeType===1?rg.startContainer:rg.startContainer.parentElement;if(!el||!n.contains(el))el=n;
+  const now=parseFloat(getComputedStyle(el).fontSize)||base;const target=Math.max(base*0.7,Math.min(base*1.8,now+d*base*0.1));
+  try{document.execCommand('styleWithCSS',false,false);}catch(e){}document.execCommand('fontSize',false,'7');
+  n.querySelectorAll('font[size="7"]').forEach(f=>{const sp=document.createElement('span');while(f.firstChild)sp.appendChild(f.firstChild);f.replaceWith(sp);sp.querySelectorAll('span').forEach(x=>{x.style.fontSize='';});
+    const pp=parseFloat(getComputedStyle(sp.parentElement||n).fontSize)||base;const em=Math.round(target/pp*100)/100;if(Math.abs(em-1)>0.01)sp.style.fontSize=em+'em';
+    if(!sp.getAttribute('style'))sp.replaceWith(...sp.childNodes);});
+  sync();}
+/* Bullets / numbering for the SELECTED LINES of a text field (summary, paragraphs…): only those lines change.
+   Clicking the same button again on bulleted lines turns them back into normal lines; bullet <-> number switches. */
+function listLines(k){const t=cur;const tag=k==='ul'?'ul':'ol';const sel=getSelection();const S='',E='';
+  let rg=sel&&sel.rangeCount?sel.getRangeAt(0):null;if(!rg||!t.contains(rg.commonAncestorContainer)){rg=document.createRange();rg.selectNodeContents(t);rg.collapse(false);}
+  const a=rg.cloneRange();a.collapse(true);const b=rg.cloneRange();b.collapse(false);b.insertNode(document.createTextNode(E));a.insertNode(document.createTextNode(S));
+  const tp=document.createElement('template');tp.innerHTML=clean(t.innerHTML);const lines=[];let L={h:'',l:null};const push=()=>{lines.push(L);L={h:'',l:null};};const has=h=>h.replace(/<[^>]+>|&nbsp;/g,'').trim();
+  const visit=node=>{for(const c of [...node.childNodes]){if(c.nodeType===1&&(c.tagName==='UL'||c.tagName==='OL')){if(has(L.h))push();else if(L.h){const keep=L.h;L={h:'',l:null};[...c.children].forEach((li,q)=>lines.push({h:(q===0?keep:'')+li.innerHTML,l:c.tagName.toLowerCase()}));continue;}[...c.children].forEach(li=>lines.push({h:li.innerHTML,l:c.tagName.toLowerCase()}));continue;}
+    if(c.nodeType===1&&c.tagName==='BR'){push();continue;}
+    if(c.nodeType===1&&c.tagName==='SPAN'&&/display:\s*block/.test(c.getAttribute('style')||'')){if(has(L.h))push();visit(c);if(has(L.h))push();continue;}
+    L.h+=c.nodeType===3?escT(c.nodeValue):c.outerHTML;}};
+  visit(tp.content);if(has(L.h)||L.h||!lines.length)push();
+  let si=lines.findIndex(x=>x.h.includes(S)),ei=lines.findIndex(x=>x.h.includes(E));if(si<0)si=ei<0?lines.length-1:ei;if(ei<0)ei=si;if(ei<si){const q=si;si=ei;ei=q;}
+  const pick=lines.slice(si,ei+1).filter(x=>has(x.h.replace(/[]/g,''))||lines.length===1);const off=pick.length&&pick.every(x=>x.l===tag);
+  for(let q=si;q<=ei;q++){if(!has(lines[q].h.replace(/[]/g,''))&&ei>si)continue;lines[q].l=off?null:tag;}
+  let out='';for(let q=0;q<lines.length;){const x=lines[q];if(x.l){let items='';let j=q;while(j<lines.length&&lines[j].l===x.l){items+='<li>'+(lines[j].h||'&nbsp;')+'</li>';j++;}out+='<'+x.l+'>'+items+'</'+x.l+'>';q=j;}else{out+=x.h+(q+1<lines.length&&!lines[q+1].l?'<br>':'');q++;}}
+  t.innerHTML=out;if(t.querySelector('ul,ol')&&getComputedStyle(t).display==='inline')t.style.display='block';
+  try{const w=document.createTreeWalker(t,NodeFilter.SHOW_TEXT);let sN=null,sO=0,eN=null,eO=0,nd;const kill=[];while((nd=w.nextNode())){const v=nd.nodeValue;const i1=v.indexOf(S),i2=v.indexOf(E);if(i1>=0){sN=nd;sO=i1;}if(i2>=0){eN=nd;eO=i2;}if(i1>=0||i2>=0)kill.push(nd);}
+    kill.forEach(nd=>{const v=nd.nodeValue;const i1=v.indexOf(S);nd.nodeValue=v.replace(/[]/g,'');if(nd===eN&&i1>=0&&i1<eO)eO--;});
+    const rr=document.createRange();if(sN)rr.setStart(sN,Math.min(sO,sN.nodeValue.length));else{rr.selectNodeContents(t);rr.collapse(false);}if(eN)rr.setEnd(eN,Math.min(eO,eN.nodeValue.length));sel.removeAllRanges();sel.addRange(rr);}catch(x){}
+  try{t.dispatchEvent(new Event('input',{bubbles:true}));}catch(x){}}
+function listify(k){if(cur&&cur.dataset.ul){const lis=[...cur.querySelectorAll('li')];const sl=getSelection();const rg=sl&&sl.rangeCount?sl.getRangeAt(0):null;const hit=rg?lis.filter(li=>{try{return rg.intersectsNode(li);}catch(e){return false;}}):[];
+    if(hit.length&&hit.length<lis.length){cur.dispatchEvent(new CustomEvent('skrt-item',{detail:{k,items:hit.map(li=>({t:li.textContent.replace(/\s+/g,' ').trim(),plain:getComputedStyle(li).listStyleType==='none'||getComputedStyle(li).display!=='list-item'}))},bubbles:false}));return;}
+    cur.dispatchEvent(new CustomEvent('skrt-list',{detail:k,bubbles:false}));return;}
+  if(cur&&!cur.dataset.ul){listLines(k);return;}const sel=getSelection();const an=sel&&sel.anchorNode;const ae=an&&(an.nodeType===1?an:an.parentElement);let t=cur;if(cur.dataset.ul){const li=ae&&ae.closest('li');if(!li||!cur.contains(li))return;t=li;}
   const tag=k==='ul'?'UL':'OL';
   /* lists anywhere inside the field (they can sit inside a wrapper span/div): clicking the same list button again removes the bullets */
   const top=[...t.querySelectorAll('ul,ol')].filter(l=>{const p=l.parentElement&&l.parentElement.closest('ul,ol');return !p||!t.contains(p);});
@@ -128,7 +164,7 @@ function openFont(btn){closePal();pal=document.createElement('div');pal.classNam
     try{document.execCommand('styleWithCSS',false,false);}catch(x){}cur.dispatchEvent(new Event('input',{bubbles:true}));closePal();sync();});}
 function closePal(){if(pal){pal.remove();pal=null;}}
 function sync(){if(!bar||!cur)return;const q=c=>{try{return document.queryCommandState(c);}catch(e){return false;}};
-  const st={b:q('bold'),i:q('italic'),u:q('underline'),ul:q('insertUnorderedList'),ol:q('insertOrderedList')};const al=cur.dataset.al||'left';
+  const st={s:q('strikeThrough'),b:q('bold'),i:q('italic'),u:q('underline'),ul:q('insertUnorderedList'),ol:q('insertOrderedList')};const al=cur.dataset.al||'left';
   bar.querySelectorAll('button[data-k]').forEach(b=>{const k=b.dataset.k;b.classList.toggle('on',!!st[k]||k===al);});
   let col='';try{col=document.queryCommandValue('foreColor');}catch(e){}const sw=bar.querySelector('.sw');if(sw)sw.style.background=col||'#2C3E50';
   const fl=bar.querySelector('.fn .fl');if(fl){const {v,tf}=curFont();const k=FONTS.find(([l])=>l.toLowerCase()===(v||tf).toLowerCase());fl.textContent=k?k[0]:(v||tf||'Font');fl.style.fontFamily=k&&k[1]?k[1]:'';}}
