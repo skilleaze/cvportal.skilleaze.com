@@ -140,5 +140,36 @@
     });
     return n;
   }
-  window.SKCHK = { check, fillDates, fillLocations, RANGE, text: d => strings(d, []).join('\n') };
+  // Fill a job's EMPLOYER when the extractor left it empty but the original shows it next to the job title:
+  // same line ("Project Manager | ABC Ltd | Dubai", "Project Manager at ABC Ltd", "Project Manager – ABC Ltd")
+  // or the line just below/above the title that is not a date, a bullet or a section heading. Copy only, never invent.
+  function fillCompanies(raw, d, loc) {
+    const L = String(raw || '').split(/\n/).map(x => plain(x).trim());
+    const NL = L.map(norm);
+    const used = new Set(((d && d.exp) || []).map(e => norm(plain(e.c).split('·')[0])).filter(Boolean));
+    const isDate = x => RANGE.test(x) || /^\s*(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s*)?(?:19|20)\d{2}\s*$/i.test(x);
+    const okCo = x => { const t = x.replace(RANGE, '').replace(/^[\s|,·–—-]+|[\s|,·–—-]+$/g, '').trim(); return t.length >= 2 && t.length <= 90 && !/^[•▪●◦‣\-–*]/.test(x) && !HEAD.test(t) && !/[.!]$/.test(t) && t.split(/\s+/).length <= 12 ? t : ''; };
+    let n = 0;
+    ((d && d.exp) || []).forEach((e, ei) => {
+      if (String(plain(e.c) || '').trim()) return;
+      // 1) the local reader found the same job (same title, or same dates) with an employer
+      const lx = ((loc && loc.exp) || []).filter(x => x && String(x.c || '').trim());
+      const tN = norm(plain(e.t)), dN = norm(plain(e.d));
+      let m = lx.find(x => tN && norm(x.t) === tN && (!dN || !norm(x.d) || norm(x.d) === dN)) || lx.find(x => dN && norm(x.d) === dN && (!tN || norm(x.t).includes(tN) || tN.includes(norm(x.t))));
+      if (m && !used.has(norm(String(m.c).split('·')[0]))) { e.c = String(m.c).trim(); used.add(norm(e.c.split('·')[0])); n++; return; }
+      // 2) the original lines around the job title
+      if (!tN || tN.length < 3) return;
+      const idxs = []; NL.forEach((x, i) => { if (x.includes(tN)) idxs.push(i); });
+      for (const i of idxs) {
+        const line = L[i]; const pos = norm(line).indexOf(tN);
+        const after = line.slice(pos + plain(e.t).trim().length);
+        const seg = after.replace(/^\s*(?:at|@|\||–|—|-|,|·)\s*/i, '').split(/\s*(?:\||·|—|\s–\s|\s-\s)\s*/)[0];
+        let cand = /^\s*(?:at|@|\||–|—|-|,|·)\s*/i.test(after) ? okCo(seg) : '';
+        if (!cand) for (const j of [i + 1, i - 1, i + 2]) { if (j < 0 || j >= L.length) continue; const x = L[j]; if (!x || isDate(x) || /^[•▪●◦‣\-–*]/.test(x)) continue; if (NL[j].includes(tN)) continue; const c = okCo(x.split(/\s*(?:\||·)\s*/)[0].replace(RANGE, '')); if (c && !((d.exp || []).some((o, oi) => oi !== ei && norm(plain(o.t)) === norm(c)))) { cand = x.replace(RANGE, '').replace(/^[\s|,·–—-]+|[\s|,·–—-]+$/g, '').replace(/\s*\|\s*/g, ' · ').trim(); break; } }
+        if (cand) { e.c = cand; n++; break; }
+      }
+    });
+    return n;
+  }
+  window.SKCHK = { check, fillDates, fillLocations, fillCompanies, RANGE, text: d => strings(d, []).join('\n') };
 })();

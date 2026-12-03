@@ -39,18 +39,18 @@ var ps=ls.join('\n').split(/\n\s*\n/).map(function(p){return p.trim().replace(/^
 <title>Skilleaze Internal CV Portal · ATS CV</title><meta name="robots" content="noindex,nofollow">
 
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Lato:wght@400;700;900&family=Open+Sans:wght@400;700&display=swap" rel="stylesheet">
-<script src="./cv-builder/sk-update.js?v=20261201.2"></script>
-<script src="./cv-builder/cv-engine.js?v=20261201.2"></script>
+<script src="./cv-builder/sk-update.js?v=20261203.1"></script>
+<script src="./cv-builder/cv-engine.js?v=20261203.1"></script>
 <script src="./cv-builder/muneez.js?v=20261109.2"></script>
 <script src="./cv-builder/portal-config.js?v=20261109.2"></script>
 <script src="./cv-builder/portal-store.js?v=20261110.2"></script>
-<script src="./cv-builder/rich-text.js?v=20261201.2"></script>
+<script src="./cv-builder/rich-text.js?v=20261203.1"></script>
 <script src="./cv-builder/photo-crop.js?v=20261109.2"></script>
 <script src="./cv-builder/sk-ui.js?v=20261109.2"></script>
-<script src="./cv-builder/pdf-export.js?v=20261201.2"></script>
-<script src="./cv-builder/docx-dom.js?v=20261201.2"></script>
-<script src="./cv-builder/import-check.js?v=20261201.2"></script>
-<script src="./cv-builder/cv-import.js?v=20261201.2"></script>
+<script src="./cv-builder/pdf-export.js?v=20261203.1"></script>
+<script src="./cv-builder/docx-dom.js?v=20261203.1"></script>
+<script src="./cv-builder/import-check.js?v=20261203.1"></script>
+<script src="./cv-builder/cv-import.js?v=20261203.1"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
 <script src="https://unpkg.com/docx@8.5.0/build/index.umd.js"></script>
@@ -745,10 +745,13 @@ class Component extends DCLogic {
   normalizeExp(d){const M='(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\\.?\\s*\'?\\d{2,4}|\\d{1,2}[\\/.]\\d{4}|(?:19|20)\\d{2}';
     const RX=new RegExp('('+M+')\\s*(?:–|—|-|to|till|until)\\s*('+M+'|present|current|now|till date|to date|ongoing)','i');const BAD=/^(other|others|company|employer|organisation|organization|n\/?a|none|-|—)$/i;
     const tidy=t=>t.replace(/[\s,|·•()\[\]\-–]+$/,'').replace(/^[\s,|·•()\[\]\-–]+/,'').trim();
-    (d.exp||[]).forEach(e=>{e.t=String(e.t||'').trim();e.c=String(e.c||'').trim();e.d=String(e.d||'').trim();if(BAD.test(e.c))e.c='';
+    (d.exp||[]).forEach(e=>{if(!e||typeof e!=='object')return;/* the AI does not always use the short keys: map title/company/location/dates written under other names */const pick=(...ks)=>{for(const k of ks){const v=e[k];if(v!=null&&String(Array.isArray(v)?v.join(', '):v).trim())return String(Array.isArray(v)?v.join(', '):v).trim();}return '';};
+      if(!String(e.t||'').trim())e.t=pick('title','job_title','jobTitle','role','position','designation');if(!String(e.c||'').trim())e.c=pick('company','employer','organization','organisation','org','company_name','companyName','firm','institution','client');{const loc=pick('location','city','place','country');if(loc&&String(e.c||'').trim()&&!String(e.c).toLowerCase().includes(loc.toLowerCase()))e.c=String(e.c).trim()+' · '+loc;else if(loc&&!String(e.c||'').trim())e._loc=loc;}if(!String(e.d||'').trim()){const st=pick('start','start_date','startDate','from'),en=pick('end','end_date','endDate','to');e.d=pick('dates','date','duration','period','tenure')||(st?st+' – '+(en||'Present'):'');}
+      ['title','job_title','jobTitle','role','position','designation','company','employer','organization','organisation','org','company_name','companyName','firm','location','city','place','country','dates','date','duration','period','tenure','start','start_date','startDate','from','end','end_date','endDate','to'].forEach(k=>{if(k in e)delete e[k];});
+      e.t=String(e.t||'').trim();e.c=String(e.c||'').trim();e.d=String(e.d||'').trim();if(BAD.test(e.c))e.c='';
       if(!e.d){for(const k of ['t','c']){const m=e[k].match(RX);if(m){e.d=m[0];e[k]=tidy(e[k].replace(m[0],''));break;}}}
       if(!e.d){const L=String(e.b||'').split('\n');const i=L.findIndex(x=>RX.test(x)&&x.replace(RX,'').trim().length<45);if(i>=0){e.d=L[i].match(RX)[0];const rest=tidy(L[i].replace(RX,''));if(rest&&!e.c)e.c=rest;L.splice(i,1);e.b=L.join('\n');}}
-      if(!e.c){const m=e.t.match(/^(.+?)\s+(?:at|@|\||–|—)\s+(.+)$/i);if(m){e.t=m[1].trim();e.c=m[2].trim();}}});
+      if(!e.c){const m=e.t.match(/^(.+?)\s+(?:at|@|\||–|—|·)\s+(.+)$/i);if(m){e.t=m[1].trim();e.c=m[2].trim();}}if(e._loc){if(e.c&&!e.c.toLowerCase().includes(e._loc.toLowerCase()))e.c+=' · '+e._loc;delete e._loc;}});
     (d.edu||[]).forEach(e=>{e.yrs=String(e.yrs||'').trim();if(!e.yrs){for(const k of ['deg','school']){const v=String(e[k]||'');const m=v.match(RX)||v.match(/\b(?:19|20)\d{2}\b/);if(m){e.yrs=m[0];e[k]=tidy(v.replace(m[0],''));break;}}}});return d;}
   pagesOf(cv,d,m,x){try{const r=this.render1(Object.assign({},cv,{data:d,margin:m},x||{}),true);return (r&&r.pages&&r.pages.length)||1;}catch(e){return 1;}}
   strip(d){const o=JSON.parse(JSON.stringify(d||{}));['photo','photoOrig','photoCrop','heads'].forEach(k=>delete o[k]);const walk=x=>{if(Array.isArray(x)){x.forEach(walk);return;}if(x&&typeof x==='object')Object.keys(x).forEach(k=>{if(typeof x[k]==='string'&&/^data:/.test(x[k]))delete x[k];else walk(x[k]);});};walk(o);return o;}
@@ -928,13 +931,13 @@ class Component extends DCLogic {
     if(!j||!window.SKIMPORT||window.SKIMPORT.score(j)<2){if(loc){j=loc;via='local';}}
     if(!j||window.SKIMPORT&&window.SKIMPORT.score(j)<2){this.setState({importBusy:''});this.flash('Could not find CV details in that file. Try the Paste text tab.');return;}
     ['skills','exp','edu','extra'].forEach(k=>{if(!Array.isArray(j[k]))j[k]=[];});this.normalizeExp(j);this.cleanImport(j);
-    let ck=null;if(window.SKCHK){try{SKCHK.fillDates(text,j);SKCHK.fillLocations(text,j);ck=SKCHK.check(text,j);
+    let ck=null;if(window.SKCHK){try{SKCHK.fillCompanies(text,j,loc);SKCHK.fillDates(text,j);SKCHK.fillLocations(text,j);ck=SKCHK.check(text,j);
       if(via==='ai'&&(ck.missing.length||ck.facts.length)){this.setState({importBusy:'Double-checking every detail…'});
         const miss=[...ck.missing.map(m=>m.line),...ck.facts.map(f=>f.type+': '+f.value)].slice(0,120);
         try{const keepOrd=j._ord;const base=JSON.parse(JSON.stringify(j));delete base._ord;
           let r2=await this.aiJSON('You converted a CV into the JSON below, but these lines/details from the original CV are missing from it:\n'+miss.map(x=>'- '+x).join('\n')+'\n\nAdd every missing item to the right place in the JSON, copying the original wording exactly: dates into exp[].d or edu[].yrs, a job location after the employer in exp[].c as "Company · City, Country", skills into skills or the matching extra section, certifications/projects/languages/other sections into their keys (use extra with the original heading as title when nothing fits). Do not remove, shorten or rewrite anything already in the JSON. Do not invent anything. Return the complete JSON with the same keys. JSON only.\n\nJSON:\n'+JSON.stringify(base)+'\n\nORIGINAL CV TEXT:\n'+text.slice(0,60000),110000);
           if(r2&&r2.cv&&typeof r2.cv==='object')r2=r2.cv;
-          if(r2&&typeof r2==='object'){['skills','exp','edu','extra'].forEach(k=>{if(!Array.isArray(r2[k]))r2[k]=[];});this.normalizeExp(r2);this.cleanImport(r2);SKCHK.fillDates(text,r2);SKCHK.fillLocations(text,r2);
+          if(r2&&typeof r2==='object'){['skills','exp','edu','extra'].forEach(k=>{if(!Array.isArray(r2[k]))r2[k]=[];});this.normalizeExp(r2);this.cleanImport(r2);SKCHK.fillCompanies(text,r2,loc);SKCHK.fillDates(text,r2);SKCHK.fillLocations(text,r2);
             const ck2=SKCHK.check(text,r2);const lost=SKCHK.check(SKCHK.text(base),r2).missing.length;
             if(ck2.missing.length+ck2.facts.length<ck.missing.length+ck.facts.length&&lost<=1){j=r2;if(!j._ord&&keepOrd)j._ord=keepOrd;ck=ck2;}}}catch(e){}}}catch(e){ck=null;}}
     const ORD=j._ord||null;delete j._ord;const into=this.state.importInto&&this.cvObj();
