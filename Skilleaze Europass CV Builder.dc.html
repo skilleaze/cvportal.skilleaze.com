@@ -36,17 +36,17 @@ var ps=ls.join('\n').split(/\n\s*\n/).map(function(p){return p.trim().replace(/^
 <title>Skilleaze Internal CV Portal · Europass CV</title><meta name="robots" content="noindex,nofollow">
 
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Lato:wght@400;700;900&family=Open+Sans:wght@400;700&display=swap" rel="stylesheet">
-<script src="./cv-builder/cv-engine.js?v=20261203.1"></script>
-<script src="./cv-builder/europass-engine.js?v=20261203.1"></script>
+<script src="./cv-builder/cv-engine.js?v=20261204.1"></script>
+<script src="./cv-builder/europass-engine.js?v=20261204.1"></script>
 <script src="./cv-builder/muneez.js?v=38"></script>
 <script src="./cv-builder/portal-config.js?v=38"></script>
 <script src="./cv-builder/portal-store.js?v=39"></script>
-<script src="./cv-builder/rich-text.js?v=20261203.1"></script>
+<script src="./cv-builder/rich-text.js?v=20261204.1"></script>
 <script src="./cv-builder/photo-crop.js?v=38"></script>
 <script src="./cv-builder/sk-ui.js?v=38"></script>
-<script src="./cv-builder/pdf-export.js?v=20261203.1"></script>
-<script src="./cv-builder/docx-dom.js?v=20261203.1"></script>
-<script src="./cv-builder/cv-import.js?v=20261203.1"></script>
+<script src="./cv-builder/pdf-export.js?v=20261204.1"></script>
+<script src="./cv-builder/docx-dom.js?v=20261204.1"></script>
+<script src="./cv-builder/cv-import.js?v=20261204.1"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
 <script src="https://unpkg.com/docx@8.5.0/build/index.umd.js"></script>
@@ -524,7 +524,7 @@ class Component extends DCLogic {
     if(v==='home'&&this.els.hero&&window.SKCV_MUNEEZ&&window.SKCV_ATS&&this.els.hero.dataset.ep!=='1'){this.els.hero.dataset.ep='1';const el=this.els.hero;const w=el.clientWidth/3-8;const s2=w/794;el.innerHTML=[0,2,4].map(n=>`<div style="height:${1123*s2}px;overflow:hidden;border-radius:6px;background:#fff;box-shadow:0 8px 24px rgba(20,30,60,.12)"><div style="transform:scale(${s2});transform-origin:0 0;width:794px;height:1123px">${window.SKCV.render(window.SKCV_MUNEEZ,n,{}).pages[0]}</div></div>`).join('');}
     if(v==='edit'){const el=this.els.prev,cv=this.cvObj();if(!el||!cv)return;if(this.ro&&!el._ob){this.ro.observe(el.parentNode);el._ob=1;}
       if(el.contains(document.activeElement)&&document.activeElement.dataset&&document.activeElement.dataset.f)return;
-      const key=JSON.stringify([cv.data,cv.tpl,cv.color,cv.font,cv.margin,cv.paper,cv.order,cv.hide,cv.photoMode,cv.photoShape,cv.dateFmt,cv.dateSep,cv.keep,cv.col,cv.coverAlign,cv.fsize,cv.nameSize,cv.titleSize,cv.lh,cv.gap,cv.ls,cv.lst,cv.jobStack,cv.jobAlign,cv.langFmt,cv.langPlace,cv.fitN,cv.tight,cv.cover,this.state.zoom,Math.round(el.parentNode.clientWidth/24)*24]);if(key===this.lastKey&&el.childElementCount)return;this.lastKey=key;
+      const key=JSON.stringify([cv.data,cv.sideSecs,cv.tpl,cv.color,cv.font,cv.margin,cv.paper,cv.order,cv.hide,cv.photoMode,cv.photoShape,cv.dateFmt,cv.dateSep,cv.keep,cv.col,cv.coverAlign,cv.fsize,cv.nameSize,cv.titleSize,cv.lh,cv.gap,cv.ls,cv.lst,cv.jobStack,cv.jobAlign,cv.langFmt,cv.langPlace,cv.fitN,cv.tight,cv.cover,this.state.zoom,Math.round(el.parentNode.clientWidth/24)*24]);if(key===this.lastKey&&el.childElementCount)return;this.lastKey=key;
       clearTimeout(this.pt);this.pt=setTimeout(()=>{const r=this.render1(cv,true);this.pagesCache=this.render1(cv).pages;el.innerHTML=this.pageHtml(r.pages,Math.round(el.parentNode.clientWidth/24)*24-32,this.state.zoom);this.bindEdit(el);if(r.pages.length!==this.state.pages)this.setState({pages:r.pages.length});},120);}
     if(v==='share'){const el=this.els.share;if(!el||!this.state.share)return;const key='s'+Math.round(el.parentNode.clientWidth/24)*24;if(key===this.lastKey)return;this.lastKey=key;if(this.ro&&!el._ob){this.ro.observe(el.parentNode);el._ob=1;}
       const sh=this.state.share;const r=this.render1(sh);el.innerHTML=this.pageHtml(r.pages,Math.round(el.parentNode.clientWidth/24)*24-32);}
