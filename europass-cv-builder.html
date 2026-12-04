@@ -38,19 +38,19 @@ var ps=ls.join('\n').split(/\n\s*\n/).map(function(p){return p.trim().replace(/^
 <title>Skilleaze Internal CV Portal · Europass CV</title><meta name="robots" content="noindex,nofollow">
 
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Lato:wght@400;700;900&family=Open+Sans:wght@400;700&display=swap" rel="stylesheet">
-<script src="./cv-builder/sk-update.js?v=20261204.1"></script>
-<script src="./cv-builder/cv-engine.js?v=20261204.1"></script>
-<script src="./cv-builder/europass-engine.js?v=20261204.1"></script>
+<script src="./cv-builder/sk-update.js?v=20261204.2"></script>
+<script src="./cv-builder/cv-engine.js?v=20261204.2"></script>
+<script src="./cv-builder/europass-engine.js?v=20261204.2"></script>
 <script src="./cv-builder/muneez.js?v=20261109.2"></script>
 <script src="./cv-builder/portal-config.js?v=20261109.2"></script>
 <script src="./cv-builder/portal-store.js?v=20261110.2"></script>
-<script src="./cv-builder/rich-text.js?v=20261204.1"></script>
+<script src="./cv-builder/rich-text.js?v=20261204.2"></script>
 <script src="./cv-builder/photo-crop.js?v=20261109.2"></script>
 <script src="./cv-builder/sk-ui.js?v=20261109.2"></script>
-<script src="./cv-builder/pdf-export.js?v=20261204.1"></script>
-<script src="./cv-builder/docx-dom.js?v=20261204.1"></script>
-<script src="./cv-builder/import-check.js?v=20261204.1"></script>
-<script src="./cv-builder/cv-import.js?v=20261204.1"></script>
+<script src="./cv-builder/pdf-export.js?v=20261204.2"></script>
+<script src="./cv-builder/docx-dom.js?v=20261204.2"></script>
+<script src="./cv-builder/import-check.js?v=20261204.2"></script>
+<script src="./cv-builder/cv-import.js?v=20261204.2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
 <script src="https://unpkg.com/docx@8.5.0/build/index.umd.js"></script>
@@ -522,7 +522,7 @@ class Component extends DCLogic {
     const j=JSON.stringify(cv);if(this._lastPush===j&&!(force&&this._sec>0)){this._pending=false;return;}const D=cv.data||{};const sec=this._sec;
     try{await SKP.saveCV({code:cv.code,kind:'europass',customer:D.name||'',phone:D.phone||'',email:D.email||'',label:cv.label||'',doc:cv,seconds:sec});this._lastPush=j;this._pending=false;this._sec=Math.max(0,this._sec-sec);this.setState({synced:cv.code,syncErr:false});}catch(e){this.setState({syncErr:true});this.flash('Not saved to portal: '+e.message);}},now?0:350);}
   commitEdit(){try{const a=document.activeElement;if(a&&a.dataset&&a.dataset.f){a.dispatchEvent(new FocusEvent('blur'));a.blur();}}catch(e){}}
-  cvObj(){return this.state.cvs.find(c=>c.id===this.state.cur)||null;}
+  cvObj(){const c=this.state.cvs.find(c=>c.id===this.state.cur)||null;if(c){const d=c.data;if(!d||typeof d!=='object'||typeof d.summary!=='string'||typeof d.name!=='string'||['exp','edu','skills','extra'].some(k=>!Array.isArray(d[k])||d[k].some(x=>!x||typeof x!=='object')))c.data=this.normD(d&&typeof d==='object'?d:{});}return c;}
   normD(d){if(!d||typeof d!=='object')return d;const NS=(v,sep)=>v==null?'':typeof v==='string'?v:(typeof v==='number'||typeof v==='boolean')?String(v):Array.isArray(v)?v.map(x=>NS(x,sep)).map(x=>x.trim()).filter(Boolean).join(sep||', '):typeof v==='object'?NS(v.text??v.value??v.name??v.title??v.label??'',sep):String(v);
     const prim=v=>v==null||typeof v!=='object'||Array.isArray(v)&&v.every(x=>x==null||typeof x!=='object'||(!Array.isArray(x)&&('text' in x||'value' in x||'name' in x)));
     const o=Object.assign({},d);const LIST=['exp','edu','skills','extra'];
@@ -533,6 +533,8 @@ class Component extends DCLogic {
     o.edu=arr(o.edu).map(e=>ent(e,t=>({deg:t,school:'',yrs:''}))).filter(Boolean);
     o.skills=arr(o.skills).map(e=>ent(e,t=>({cat:'',list:t}))).filter(Boolean);
     o.extra=arr(o.extra).map(e=>ent(e,t=>({title:t,items:''}))).filter(Boolean);
+    /* every text field the editor reads is a string, so an older or partial record never crashes the editor */['name','title','sub','location','phone','email','email2','website','linkedin','summary','langs'].forEach(k=>{if(typeof o[k]!=='string')o[k]=o[k]==null?'':String(o[k]);});
+    o.exp.forEach(e=>['t','c','d','b'].forEach(k=>{if(e[k]==null)e[k]='';}));o.edu.forEach(e=>['deg','school','yrs'].forEach(k=>{if(e[k]==null)e[k]='';}));o.skills.forEach(e=>['cat','list'].forEach(k=>{if(e[k]==null)e[k]='';}));o.extra.forEach(e=>['title','items'].forEach(k=>{if(e[k]==null)e[k]='';}));
     return o;}
   langMove(c,to){const d=c.data=c.data||{};d.extra=Array.isArray(d.extra)?d.extra.map(x=>Object.assign({},x)):[];const RE=/^\s*[•\-*]?\s*languages?\s*[:\-–]\s*/i;let found='';d.extra.forEach(x=>{const ls=String(x.items||'').split(/\n/);const keep=ls.filter(l=>{if(RE.test(l)){found=found||l.replace(RE,'');return false;}return true;});x.items=keep.join('\n');});
     const LL=d.langList||d._langListOff;const fromLL=LL?[...String(LL.mother||'').split(/[,;\n]+/).map(s=>s.trim()).filter(Boolean),...(LL.items||[]).map(r=>String((r&&r.n)||'').trim()).filter(Boolean)]:[];
@@ -901,7 +903,7 @@ class Component extends DCLogic {
       onPhoto:this._onPhoto=e=>{const file=e.target.files[0];if(!file)return;const shp=(this.cvObj()||{}).photoShape;if(window.SKPHOTO){SKPHOTO.fromFile(file,{shape:shp,onApply:(u,c,orig)=>{this.lastKey='';this.upd(x=>{x.photo=u;x.photoOrig=orig;x.photoCrop=c;});},onReplace:()=>this._pickPhoto()});return;}const rd=new FileReader();rd.onload=()=>{const img=new Image();img.onload=()=>{const z=320,cn=document.createElement('canvas');cn.width=cn.height=z;const m=Math.min(img.width,img.height);cn.getContext('2d').drawImage(img,(img.width-m)/2,(img.height-m)/2*.6,m,m,0,0,z,z);const u=cn.toDataURL('image/jpeg',.82);this.upd(x=>{x.photo=u;});};img.src=rd.result;};rd.readAsDataURL(file);},
       adjustPhoto:()=>this._adjustPhoto(),
       rmPhoto:()=>this.upd(x=>{x.photo='';}),
-      summaryWords:(d.summary.match(/\S+/g)||[]).length,
+      summaryWords:(String(d.summary||"").replace(/<[^>]+>/g," ").match(/\S+/g)||[]).length,
       aiSummaryLabel:tag==='sum'?'Writing…':'Write with AI',
       aiSummary:()=>this.run('sum',async()=>{const D=this.toD(d);const t=await this.ai(`Write a professional CV summary (3–4 sentences, 50–90 words, no first person, no clichés) for this candidate. Use ONLY facts given; do not invent numbers, employers or skills.\nTarget title: ${D.title}\nExperience: ${D.exp.map(e=>e.t+' at '+e.c+' ('+e.d+'): '+e.b.join('; ')).join('\n')}\nSkills: ${D.skills.map(s=>s.join(': ')).join('; ')}\nCurrent summary: ${D.summary}\nReturn only the summary text.`);this.upd(x=>{x.summary=t.trim().replace(/^"|"$/g,'');});}),
       exps:d.exp.map((e,i)=>Object.assign({},e,{t:PV(e.t),c:PV(e.c),b:PV((()=>{if(Array.isArray(e.b)?e.b.length:String(e.b||'').trim())return Array.isArray(e.b)?e.b.join('\n'):e.b;const v=[e.bullets,e.points,e.responsibilities,e.achievements,e.description,e.desc,e.details].find(z=>z&&(Array.isArray(z)?z.length:String(z).trim()));return Array.isArray(v)?v.map(z=>typeof z==='string'?z:(z&&(z.text||z.b))||'').join('\n'):String(v||'');})()),onT:lf('exp',i,'t'),onC:lf('exp',i,'c'),onD:lf('exp',i,'d'),onB:lf('exp',i,'b'),

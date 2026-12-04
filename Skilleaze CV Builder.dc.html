@@ -36,16 +36,16 @@ var ps=ls.join('\n').split(/\n\s*\n/).map(function(p){return p.trim().replace(/^
 <title>Skilleaze Internal CV Portal · ATS CV</title><meta name="robots" content="noindex,nofollow">
 
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Lato:wght@400;700;900&family=Open+Sans:wght@400;700&display=swap" rel="stylesheet">
-<script src="./cv-builder/cv-engine.js?v=20261204.1"></script>
+<script src="./cv-builder/cv-engine.js?v=20261204.2"></script>
 <script src="./cv-builder/muneez.js?v=38"></script>
 <script src="./cv-builder/portal-config.js?v=38"></script>
 <script src="./cv-builder/portal-store.js?v=39"></script>
-<script src="./cv-builder/rich-text.js?v=20261204.1"></script>
+<script src="./cv-builder/rich-text.js?v=20261204.2"></script>
 <script src="./cv-builder/photo-crop.js?v=38"></script>
 <script src="./cv-builder/sk-ui.js?v=38"></script>
-<script src="./cv-builder/pdf-export.js?v=20261204.1"></script>
-<script src="./cv-builder/docx-dom.js?v=20261204.1"></script>
-<script src="./cv-builder/cv-import.js?v=20261204.1"></script>
+<script src="./cv-builder/pdf-export.js?v=20261204.2"></script>
+<script src="./cv-builder/docx-dom.js?v=20261204.2"></script>
+<script src="./cv-builder/cv-import.js?v=20261204.2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
 <script src="https://unpkg.com/docx@8.5.0/build/index.umd.js"></script>
@@ -984,7 +984,7 @@ class Component extends DCLogic {
       onPhoto:this._onPhoto=e=>{const file=e.target.files[0];if(!file)return;const shp=(this.cvObj()||{}).photoShape;if(window.SKPHOTO){SKPHOTO.fromFile(file,{shape:shp,onApply:(u,c,orig)=>{this.lastKey='';this.upd(x=>{x.photo=u;x.photoOrig=orig;x.photoCrop=c;});},onReplace:()=>this._pickPhoto()});return;}const rd=new FileReader();rd.onload=()=>{const img=new Image();img.onload=()=>{const z=320,cn=document.createElement('canvas');cn.width=cn.height=z;const m=Math.min(img.width,img.height);cn.getContext('2d').drawImage(img,(img.width-m)/2,(img.height-m)/2*.6,m,m,0,0,z,z);const u=cn.toDataURL('image/jpeg',.82);this.upd(x=>{x.photo=u;});};img.src=rd.result;};rd.readAsDataURL(file);},
       adjustPhoto:()=>this._adjustPhoto(),
       rmPhoto:()=>this.upd(x=>{x.photo='';}),
-      summaryWords:(d.summary.match(/\S+/g)||[]).length,
+      summaryWords:(String(d.summary||"").replace(/<[^>]+>/g," ").match(/\S+/g)||[]).length,
       aiSummaryLabel:tag==='sum'?'Writing…':'Write with AI',
       aiSummary:()=>this.run('sum',async()=>{const D=this.toD(d);const t=await this.ai(`Write a professional CV summary (3–4 sentences, 50–90 words, no first person, no clichés) for this candidate. Use ONLY facts given; do not invent numbers, employers or skills.\nTarget title: ${D.title}\nExperience: ${D.exp.map(e=>e.t+' at '+e.c+' ('+e.d+'): '+e.b.join('; ')).join('\n')}\nSkills: ${D.skills.map(s=>s.join(': ')).join('; ')}\nCurrent summary: ${D.summary}\nReturn only the summary text.`);this.upd(x=>{x.summary=t.trim().replace(/^"|"$/g,'');});}),
       exps:d.exp.map((e,i)=>Object.assign({},e,{t:PV(e.t),c:PV(e.c),b:PV(e.b),onT:lf('exp',i,'t'),onC:lf('exp',i,'c'),onD:lf('exp',i,'d'),onB:lf('exp',i,'b'),
