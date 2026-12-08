@@ -4,7 +4,7 @@ var MON='(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\\.?';
 var PT='(?:'+MON+'\\s*[\'’]?\\d{2,4}|(?:19|20)\\d{2}[\\/.-]\\d{1,2}\\b|\\d{1,2}[\\/.-]\\d{2,4}|\\d{4})';
 var RANGE=new RegExp(PT+'\\s*(?:-|–|—|to|till|until)\\s*(?:'+PT+'|present|current|now|till date|to date|date|ongoing)','i');
 var YEAR=/\b(19|20)\d{2}\b/;
-var BUL=/^\s*(?:[•●▪■◦○·\-\*–»✓✔➢➤►]|\d+[.)])\s*/;
+var BUL=/^\s*(?:[•●▪■◦○·\-\*–»✓✔➢➤►\uF0B7\uF0A7\uF076\uF0D8\uF0FC\uF0A8]|\d+[.)])\s*/; /* \uF0xx = Word Symbol/Wingdings bullets in exported PDFs */
 var H=[
  ['summary',/^(?:professional\s+|career\s+|executive\s+)?(?:summary|profile|objective|about(?:\s+me)?|personal\s+statement|career\s+objective|overview)\b/i],
  ['exp',/^(?:work|professional|employment|career|relevant)?\s*(?:experience|employment(?:\s+history)?|work\s+history|career\s+history|internships?)\b/i],
@@ -81,5 +81,50 @@ function parse(text){
  [['certs','Certifications'],['projects','Projects'],['awards','Awards'],['interests','Interests'],['pers','Additional Information'],['refs','References'],['decl','Declaration']].forEach(function(p){if(secs[p[0]]&&secs[p[0]].length)out.extra.push({title:HT[p[0]]||p[1],items:secs[p[0]].map(function(l){return l.replace(BUL,'');}).join('\n')});});
  return out;}
 function score(j){return (j.name?2:0)+(j.email?1:0)+((j.exp||[]).length?3:0)+((j.edu||[]).length?1:0)+((j.skills||[]).length?1:0);}
-window.SKIMPORT={parse:parse,score:score,range:RANGE};
+/* ---- Keep the original structure of award-type sections (8 Dec 2026) ----
+   Source of truth = the customer's file: which lines were bullets, which were bold (sub-headings / award titles),
+   which were plain paragraphs, and their order. The AI only supplies the text units; the line TYPES and ORDER come
+   from the original. Item conventions used by cv-engine: "## text" = bold sub-heading (no bullet),
+   "​" + text = plain paragraph (no bullet), anything else = bullet. */
+var ZW='​';
+function nk(s){return String(s==null?'':s).replace(/<[^>]+>/g,' ').replace(/&(?:amp;)+/g,'&').replace(/&nbsp;/g,' ').replace(/^[\s​‌]*#{1,3}\s+/,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'');}
+/* Whole-bold blocks of an HTML document (Word via mammoth, Google Docs / Word clipboard). Returns normalised keys. */
+function boldOf(el,root){for(var n=el;n&&n!==root;n=n.parentElement){var fw=n.style&&n.style.fontWeight;if(fw){if(fw==='bold'||fw==='bolder'||+fw>=600)return true;if(fw==='normal'||fw==='lighter'||+fw<600)return false;}if(/^(B|STRONG|H[1-6])$/.test(n.tagName))return true;}return false;}
+function boldKeys(html){var out=[];if(!html)return out;var d=document.createElement('div');d.innerHTML=String(html);
+ var blocks=[].slice.call(d.querySelectorAll('p,h1,h2,h3,h4,h5,h6,li,td,th,div')).filter(function(b){return !b.querySelector('p,h1,h2,h3,h4,h5,h6,li,div,table');});
+ blocks.forEach(function(b){var w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT,null),t,any=false,all=true;while((t=w.nextNode())){if(!/\S/.test(t.nodeValue))continue;any=true;if(!boldOf(t.parentElement,d)){all=false;break;}}if(any&&all){var k=nk(b.textContent);if(k)out.push(k);}});return out;}
+/* Clipboard HTML -> text with one line per block and "• " in front of list items (keeps bullets that plain-text paste loses). */
+function htmlText(html){var d=document.createElement('div');d.innerHTML=String(html||'').replace(/<br\s*\/?>/gi,'\n');[].slice.call(d.querySelectorAll('style,script,meta,title')).forEach(function(n){n.remove();});
+ [].slice.call(d.querySelectorAll('li')).forEach(function(n){n.insertBefore(document.createTextNode('• '),n.firstChild);});
+ [].slice.call(d.querySelectorAll('p,h1,h2,h3,h4,h5,h6,li,tr,div')).forEach(function(n){n.appendChild(document.createTextNode('\n'));});
+ [].slice.call(d.querySelectorAll('td,th')).forEach(function(n){n.appendChild(document.createTextNode('  |  '));});
+ return d.textContent.replace(/ /g,' ').replace(/[ \t]+\n/g,'\n').replace(/(\s*\|\s*)+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim();}
+var AWARD=/award|achiev|honou?r|recogni|accomplish|accolade/i;
+var PAGE=/^\s*(?:page\s*\d+(?:\s*(?:of|\/)\s*\d+)?|\d+\s*(?:of|\/)\s*\d+)\s*$/i;
+function keepStructure(j,text,bold){var rep=[];if(!j||!Array.isArray(j.extra)||!text)return rep;var B={};(bold||[]).forEach(function(k){B[k]=1;});
+ var src=String(text).replace(/\r/g,'').split('\n').map(function(l){return l.replace(/\s+/g,' ').trim();}).filter(function(l){return l&&!PAGE.test(l);}).map(function(l){var bu=BUL.test(l)&&!/^\d+[.)]\s*\d/.test(l),t=bu?l.replace(BUL,'').trim():l,k=nk(t);return {t:t,k:k,bu:bu,bo:!!B[k]};});
+ var titles=j.extra.map(function(x){return nk(x&&x.title);});
+ j.extra.forEach(function(x,xi){if(!x||!AWARD.test(String(x.title||'')))return;
+  var items=(Array.isArray(x.items)?x.items:String(x.items||'').split('\n')).map(function(v){return String(v==null?'':v);}).filter(function(v){return v.trim();});if(!items.length)return;
+  var keys=items.map(nk),tk=titles[xi];if(!tk)return;
+  /* find the section heading in the original, then where the next section starts */
+  var starts=[];src.forEach(function(l,i){if(l.k===tk)starts.push(i);});if(!starts.length)return;
+  var st=starts[0];for(var c=0;c<starts.length;c++){var hit=false;for(var q=starts[c]+1;q<Math.min(src.length,starts[c]+25);q++){if(src[q].k&&keys[0].indexOf(src[q].k)===0){hit=true;break;}}if(hit){st=starts[c];break;}}
+  var en=src.length,byHead=false;for(var i=st+1;i<src.length;i++){var L=src[i];if(!L.bu&&(heading(L.t)||(titles.indexOf(L.k)>=0&&L.k!==tk&&L.k.length>2))){en=i;byHead=true;break;}}
+  var sec=src.slice(st+1,en);if(!sec.length||!sec.some(function(l){return l.bu||l.bo;}))return; /* no bullet/bold information: leave as it is */
+  var units=[],used={},ptr=0,matched=0,dup=0;
+  var emit=function(lines,aiText,aiHead){var u=null;lines.forEach(function(l,n){var kind=l.bu?'b':(l.bo||(n===0&&aiHead))?'h':'p';if(u&&kind==='p'&&u.kind!=='h'){u.t+=' '+l.t;return;}u={kind:kind,t:l.t,bold:l.bu&&l.bo};units.push(u);});
+   if(aiText!=null&&lines.length&&units.length&&units[units.length-1]===u&&lines.length===1)u.t=aiText;};
+  var miss=function(a,b){if(b>a)emit(sec.slice(a,b));};
+  items.forEach(function(it,ii){var k=keys[ii];if(!k)return;var aiHead=/^[\s​‌]*#{1,3}\s/.test(it),aiT=String(it).replace(/^[\s​‌]*#{1,3}\s+/,'').replace(/^[​‌]+/,'').trim();
+   for(var s0=ptr;s0<sec.length;s0++){var l0=sec[s0].k;if(!l0||k.indexOf(l0)!==0)continue;var acc=l0,e0=s0;while(acc!==k&&e0+1<sec.length&&sec[e0+1].k&&k.indexOf(acc+sec[e0+1].k)===0){e0++;acc+=sec[e0].k;}
+    if(acc===k){miss(ptr,s0);emit(sec.slice(s0,e0+1),/<[a-z]/i.test(aiT)?null:aiT,aiHead);used[k]=1;ptr=e0+1;matched++;return;}}
+   if(used[k]){dup++;return;} /* the AI repeated a line that is already placed: never duplicate */
+   units.push({kind:aiHead?'h':'b',t:aiT,ai:1});});
+  if(matched<Math.max(1,Math.ceil(items.length*0.6)))return; /* too different from the original: keep the AI result */
+  if(byHead&&sec.length-ptr<=25)miss(ptr,sec.length);
+  var out=units.map(function(u){return u.kind==='h'?'## '+u.t:u.kind==='p'?ZW+u.t:(u.bold?'<b>'+u.t.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</b>':u.t);});
+  var before=items.join('\n'),after=out.join('\n');if(before!==after){x.items=Array.isArray(x.items)?out:after;rep.push({title:x.title,items:out.length,matched:matched,dup:dup});}});
+ return rep;}
+window.SKIMPORT={parse:parse,score:score,range:RANGE,nk:nk,boldKeys:boldKeys,htmlText:htmlText,keepStructure:keepStructure};
 })();
