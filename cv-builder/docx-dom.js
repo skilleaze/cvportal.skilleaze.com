@@ -89,7 +89,8 @@ async function conv(X,el,ctx,inCell){const out=[];
   for(const R of rows){
     if(R.items.length>1){
       const allLeaf=R.items.every(k=>k.tagName!=='IMG'&&!k.querySelector('img')&&!blockKids(k).length&&k.tagName!=='UL'&&k.tagName!=='OL'&&!getComputedStyle(k).backgroundColor.match(/rgb\((?!255, 255, 255)/));
-      if(allLeaf&&R.items.length<=4){// one paragraph with tab stops
+      /* a tab line only when every part fits on one line; a wrapped heading or long date becomes a top-aligned two-cell row, so the date stays level with its entry in Word */const oneLine=R.items.every(k=>{const cs=getComputedStyle(k);const lh=parseFloat(cs.lineHeight)||(parseFloat(cs.fontSize)||12)*1.35;return k.getBoundingClientRect().height<=lh*1.5;});
+      if(allLeaf&&oneLine&&R.items.length<=4){// one paragraph with tab stops
         const rs=[];const tabs=[];const base=R.items[0];
         for(let i=0;i<R.items.length;i++){const it=R.items[i];const r=it.getBoundingClientRect();const cs=getComputedStyle(it);
           if(i>0){const rowR=el.getBoundingClientRect().right,last=i===R.items.length-1;const right=(last&&Math.abs(r.right-rowR)<8)||(Math.abs(r.right-ctx.right)<6&&(cs.textAlign==='right'||r.left>ctx.left+(ctx.right-ctx.left)*0.5));const rp=Math.min(ctx.right,last?Math.max(r.right,rowR):r.right);
