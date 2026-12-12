@@ -55,9 +55,10 @@ const I={s:'<path d="M16 4H9a3 3 0 0 0-2.83 4"/><path d="M14 12a4 4 0 0 1 0 8H6"
  b:'<path d="M6 4h8a4 4 0 0 1 0 8H6z"/><path d="M6 12h9a4 4 0 0 1 0 8H6z"/>',i:'<path d="M19 4h-9M14 20H5M15 4 9 20"/>',u:'<path d="M6 4v6a6 6 0 0 0 12 0V4"/><path d="M4 20h16"/>',
  color:'<path d="m5 16 7-13 7 13"/><path d="M7.5 11.5h9"/>',left:'<path d="M3 6h18M3 12h12M3 18h16"/>',center:'<path d="M3 6h18M6 12h12M4 18h16"/>',right:'<path d="M3 6h18M9 12h12M5 18h16"/>',justify:'<path d="M3 6h18M3 12h18M3 18h18"/>',
  ul:'<path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4" cy="6" r="1.2"/><circle cx="4" cy="12" r="1.2"/><circle cx="4" cy="18" r="1.2"/>',ol:'<path d="M10 6h11M10 12h11M10 18h11"/><path d="M4 4v4M3 8h2M3 12.5a1 1 0 0 1 2 0c0 .8-2 1.5-2 2.5h2M3 17h1.5a1 1 0 0 1 0 2H3"/>',
+ ind:'<path d="M21 6H11M21 12H11M21 18H11"/><path d="m3 8 4 4-4 4"/>',out:'<path d="M21 6H11M21 12H11M21 18H11"/><path d="m7 8-4 4 4 4"/>',hd:'<path d="M4 5v14M14 5v14M4 12h10"/><path d="M18 9h3M19.5 9v10"/>',
  link:'<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',unlink:'<path d="M18.8 13.2 21 11a5 5 0 0 0-7-7l-2.2 2.2M5.2 10.8 3 13a5 5 0 0 0 7 7l2.2-2.2M8 2v3M2 8h3M16 22v-3M22 16h-3"/>'};
-const TIP={s:'Strikethrough',fsUp:'Larger text',fsDown:'Smaller text',font:'Font',undo:'Undo',redo:'Redo',b:'Bold',i:'Italic',u:'Underline',color:'Text colour',left:'Align left',center:'Align centre',right:'Align right',justify:'Justify',ul:'Bullet list',ol:'Numbered list',link:'Add link',unlink:'Remove link',clear:'Clear formatting'};
-const GROUPS=[['undo','redo'],['font','fsDown','fsUp'],['b','i','u','s','color'],['left','center','right','justify'],['ul','ol'],['link','unlink','clear']];
+const TIP={s:'Strikethrough',fsUp:'Larger text',fsDown:'Smaller text',font:'Font',undo:'Undo',redo:'Redo',b:'Bold',i:'Italic',u:'Underline',color:'Text colour',left:'Align left',center:'Align centre',right:'Align right',justify:'Justify',ul:'Bullets on / off for the selected lines',ol:'Numbered list',ind:'Sub-bullet (Tab)',out:'Back to a main bullet (Shift+Tab)',hd:'Heading line (no bullet)',link:'Add link',unlink:'Remove link',clear:'Clear formatting'};
+const GROUPS=[['undo','redo'],['font','fsDown','fsUp'],['b','i','u','s','color'],['left','center','right','justify'],['ul','ol','ind','out','hd'],['link','unlink','clear']];
 let bar=null,pal=null,cur=null,accent='#042D7C';
 function css(){if(document.getElementById('skrt-css'))return;const s=document.createElement('style');s.id='skrt-css';s.textContent=`
 .skrt{position:fixed;z-index:2147482000;display:flex;align-items:center;gap:2px;background:#FFFFFF;border:1px solid #E3E4E8;border-radius:14px;box-shadow:0 14px 36px rgba(4,45,124,.16);padding:5px;font-family:Lato,system-ui,sans-serif;max-width:calc(100vw - 16px);overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
@@ -92,7 +93,7 @@ function run(k,btn){const n=cur;if(!n)return;n.focus({preventScroll:true});
   if(k==='font'){if(pal){closePal();return;}openFont(btn);return;}
   if(['left','center','right','justify'].includes(k)){n.dataset.al=k==='left'?'':k;n.style.textAlign=k==='left'?'':k;if(k!=='left'&&getComputedStyle(n).display==='inline')n.style.display='block';sync();return;}
   if(k==='link'){const sel=getSelection();if(!sel||sel.isCollapsed){alert('Select the text you want to link first.');return;}const r=sel.getRangeAt(0).cloneRange();let u=prompt('Link address (https://…, mailto: or tel:)','https://');if(!u)return;u=u.trim();if(!/^(https?:|mailto:|tel:)/i.test(u))u=(/@/.test(u)?'mailto:':'https://')+u.replace(/^\/+/,'');sel.removeAllRanges();sel.addRange(r);document.execCommand('createLink',false,u);sync();return;}
-  if((k==='ul'||k==='ol')&&cur){listify(k);sync();return;}if(k==='undo'||k==='redo'){const b0=n.innerHTML;let en=false;try{en=document.queryCommandEnabled(k);}catch(e){}if(en){try{document.execCommand(k,false,null);}catch(e){}}if(n.innerHTML===b0)hist(k);sync();return;}if(k==='fsUp'||k==='fsDown'){resize(k==='fsUp'?1:-1);return;}const C={s:'strikeThrough',undo:'undo',redo:'redo',b:'bold',i:'italic',u:'underline',ul:'insertUnorderedList',ol:'insertOrderedList',unlink:'unlink',clear:'removeFormat'}[k];
+  if((k==='ul'||k==='ol')&&cur){listify(k);sync();return;}if(k==='ind'||k==='out'||k==='hd'){lineOp(k);sync();return;}if(k==='undo'||k==='redo'){const b0=n.innerHTML;let en=false;try{en=document.queryCommandEnabled(k);}catch(e){}if(en){try{document.execCommand(k,false,null);}catch(e){}}if(n.innerHTML===b0)hist(k);sync();return;}if(k==='fsUp'||k==='fsDown'){resize(k==='fsUp'?1:-1);return;}const C={s:'strikeThrough',undo:'undo',redo:'redo',b:'bold',i:'italic',u:'underline',ul:'insertUnorderedList',ol:'insertOrderedList',unlink:'unlink',clear:'removeFormat'}[k];
   try{document.execCommand('styleWithCSS',false,false);}catch(e){}document.execCommand(C,false,null);sync();}
 
 /* Font size for the selected text: one step = 10% of the field's own size, kept between 70% and 180%.
@@ -126,9 +127,34 @@ function listLines(k){const t=cur;const tag=k==='ul'?'ul':'ol';const sel=getSele
     kill.forEach(nd=>{const v=nd.nodeValue;const i1=v.indexOf(S);nd.nodeValue=v.replace(/[]/g,'');if(nd===eN&&i1>=0&&i1<eO)eO--;});
     const rr=document.createRange();if(sN)rr.setStart(sN,Math.min(sO,sN.nodeValue.length));else{rr.selectNodeContents(t);rr.collapse(false);}if(eN)rr.setEnd(eN,Math.min(eO,eN.nodeValue.length));sel.removeAllRanges();sel.addRange(rr);}catch(x){}
   try{t.dispatchEvent(new Event('input',{bubbles:true}));}catch(x){}}
-function listify(k){if(cur&&cur.dataset.ul){const lis=[...cur.querySelectorAll('li')];const sl=getSelection();const rg=sl&&sl.rangeCount?sl.getRangeAt(0):null;const hit=rg?lis.filter(li=>{try{return rg.intersectsNode(li);}catch(e){return false;}}):[];
-    if(hit.length&&hit.length<lis.length){cur.dispatchEvent(new CustomEvent('skrt-item',{detail:{k,items:hit.map(li=>({t:li.textContent.replace(/\s+/g,' ').trim(),plain:getComputedStyle(li).listStyleType==='none'||getComputedStyle(li).display!=='list-item'}))},bubbles:false}));return;}
-    cur.dispatchEvent(new CustomEvent('skrt-list',{detail:k,bubbles:false}));return;}
+/* ---------- line types inside a list field (see SKLK in cv-engine.js): set on the <li> as data-mk, saved from there ---------- */
+function selLis(t){const lis=[...t.querySelectorAll('li')];const sl=getSelection();const rg=sl&&sl.rangeCount?sl.getRangeAt(0):null;if(!rg||!t.contains(rg.commonAncestorContainer))return [];return lis.filter(li=>{try{return rg.intersectsNode(li);}catch(e){return false;}});}
+function liBullet(li){const cs=getComputedStyle(li);return cs.display==='list-item'&&cs.listStyleType!=='none';}
+function setKind(li,k){const ul=li.parentElement;const ucs=ul?getComputedStyle(ul):null;const pl=ucs?parseFloat(ucs.paddingLeft)||0:0;const uls=ucs?ucs.listStyleType:'disc';const was=li.dataset.mk||'';
+  li.style.fontWeight='';li.style.marginLeft='';li.style.display='list-item';
+  if(k==='h'){li.style.listStyle='none';li.style.display='block';li.style.marginLeft=(-pl)+'px';if(!li.querySelector('b,strong')&&li.textContent.trim())li.innerHTML='<b>'+li.innerHTML+'</b>';}
+  else if(k==='p'){li.style.listStyle='none';}
+  else if(k==='n'){li.style.listStyle=(uls==='decimal'?'lower-alpha':'circle')+' outside';li.style.marginLeft=(pl?18:36)+'px';}
+  else{li.style.listStyle=(uls==='none'?'disc':uls)+' outside';if(!pl)li.style.marginLeft='18px';if(uls==='none')k='b';}
+  if(was==='h'&&k!=='h'){const kids=[...li.childNodes].filter(c=>!(c.nodeType===3&&!c.nodeValue.trim()));if(kids.length===1&&kids[0].nodeType===1&&/^(B|STRONG)$/.test(kids[0].tagName))li.innerHTML=kids[0].innerHTML;}
+  if(k)li.dataset.mk=k;else delete li.dataset.mk;}
+function caretLi(t){const sl=getSelection();const an=sl&&sl.anchorNode;const ae=an&&(an.nodeType===1?an:an.parentElement);const li=ae&&ae.closest&&ae.closest('li');return li&&t.contains(li)?li:null;}
+function lineOp(k){const t=cur;if(!t||!t.dataset.ul)return;let hit=selLis(t);if(!hit.length){const li=caretLi(t);if(li)hit=[li];}if(!hit.length)return;
+  if(k==='ind')hit.forEach(li=>{const m=li.dataset.mk||'';if(m===''||m==='b')setKind(li,'n');});
+  else if(k==='out')hit.forEach(li=>{if((li.dataset.mk||'')==='n')setKind(li,'');});
+  else if(k==='hd'){const all=hit.every(li=>li.dataset.mk==='h');hit.forEach(li=>setKind(li,all?'':'h'));}
+  try{t.dispatchEvent(new Event('input',{bubbles:true}));}catch(x){}}
+function listKeys(n){if(n._skrtKeys||!n.dataset.ul)return;n._skrtKeys=1;
+  n.addEventListener('keydown',ev=>{if(ev.key==='Tab'&&!ev.altKey&&!ev.ctrlKey&&!ev.metaKey){ev.preventDefault();const c=cur;cur=n;lineOp(ev.shiftKey?'out':'ind');cur=c;return;}
+});
+  /* Enter at the end of a heading starts a normal bullet line (runs the moment the new line exists, before any typing) */
+  n.addEventListener('input',ev=>{if(ev.inputType!=='insertParagraph')return;const li=caretLi(n);if(li&&li.dataset.mk==='h'&&!li.textContent.replace(/\u00a0/g,' ').trim())setKind(li,'');});}
+function listify(k){if(cur&&cur.dataset.ul){const lis=[...cur.querySelectorAll('li')];let hit=selLis(cur);if(!hit.length){const li=caretLi(cur);if(li)hit=[li];}
+    const listNone=getComputedStyle(cur).listStyleType==='none';const nonB=hit.filter(li=>!liBullet(li));
+    /* the whole list selected: switch the list itself (bullets / numbers / none) as before */
+    if(!hit.length||(hit.length===lis.length&&(listNone?hit.every(li=>!li.dataset.mk):!nonB.length))){cur.dispatchEvent(new CustomEvent('skrt-list',{detail:k,bubbles:false}));return;}
+    /* some lines: bullets on (if any of them has none) or off, only for those lines; the editor saves it from the lines themselves */
+    const on=nonB.length>0;hit.forEach(li=>setKind(li,on?'':'p'));cur.dispatchEvent(new CustomEvent('skrt-item',{detail:{k,done:true,items:[]},bubbles:false}));return;}
   if(cur&&!cur.dataset.ul){listLines(k);return;}const sel=getSelection();const an=sel&&sel.anchorNode;const ae=an&&(an.nodeType===1?an:an.parentElement);let t=cur;if(cur.dataset.ul){const li=ae&&ae.closest('li');if(!li||!cur.contains(li))return;t=li;}
   const tag=k==='ul'?'UL':'OL';
   /* lists anywhere inside the field (they can sit inside a wrapper span/div): clicking the same list button again removes the bullets */
@@ -163,7 +189,8 @@ function openFont(btn){closePal();pal=document.createElement('div');pal.classNam
     else{try{document.execCommand('styleWithCSS',false,true);}catch(x){}document.execCommand('fontName',false,fam);}
     try{document.execCommand('styleWithCSS',false,false);}catch(x){}cur.dispatchEvent(new Event('input',{bubbles:true}));closePal();sync();});}
 function closePal(){if(pal){pal.remove();pal=null;}}
-function sync(){if(!bar||!cur)return;const q=c=>{try{return document.queryCommandState(c);}catch(e){return false;}};
+function fitHint(){/* the docked hint shows only when there is room for it (more buttons now), never as a cut-off letter */if(!bar)return;const h=bar.querySelector('.hint');if(!h)return;h.style.visibility='';if(bar.classList.contains('dock')&&h.clientWidth<150)h.style.visibility='hidden';}
+function sync(){fitHint();if(!bar||!cur)return;const q=c=>{try{return document.queryCommandState(c);}catch(e){return false;}};
   const st={s:q('strikeThrough'),b:q('bold'),i:q('italic'),u:q('underline'),ul:q('insertUnorderedList'),ol:q('insertOrderedList')};const al=cur.dataset.al||'left';
   bar.querySelectorAll('button[data-k]').forEach(b=>{const k=b.dataset.k;b.classList.toggle('on',!!st[k]||k===al);});
   let col='';try{col=document.queryCommandValue('foreColor');}catch(e){}const sw=bar.querySelector('.sw');if(sw)sw.style.background=col||'#2C3E50';
@@ -171,10 +198,10 @@ function sync(){if(!bar||!cur)return;const q=c=>{try{return document.queryComman
 function place(){if(!bar||!cur||bar.classList.contains('dock'))return;if(innerWidth<=640){bar.style.top='';bar.style.left='';return;}const r=cur.getBoundingClientRect();const bw=bar.offsetWidth,bh=bar.offsetHeight;
   let y=r.top-bh-10;if(y<70)y=r.bottom+10;const x=Math.min(innerWidth-bw-8,Math.max(8,r.left+r.width/2-bw/2));bar.style.top=y+'px';bar.style.left=x+'px';}
 function show(n,opt){if(!bar)build();dock();cur=n;bar.querySelectorAll('button[data-k]').forEach(b=>b.disabled=false);bar.classList.add('live');const ht=bar.querySelector('.hint');if(ht)ht.textContent='Formatting: '+(n.dataset.f?String(n.dataset.f).split('.')[0].replace(/^exp$/,'experience').replace(/^edu$/,'education'):'text');accent=(opt&&opt.accent)||accent;const multi=!!(opt&&opt.multi),list=!!(opt&&opt.lists);
-  bar.querySelectorAll('[data-k=ul],[data-k=ol]').forEach(b=>b.disabled=!list);const fk=String(n.dataset.f||'');const inl=getComputedStyle(n).display==='inline'&&!n.dataset.al;const par=n.parentElement;const solo=!par||par.textContent.replace(/\s+/g,'')===n.textContent.replace(/\s+/g,'');const noAl=!!(opt&&opt.noAlign)||/^heads\./.test(fk)||(inl&&!solo);bar.querySelectorAll('[data-k=left],[data-k=center],[data-k=right],[data-k=justify]').forEach(b=>{b.disabled=noAl;b.title=noAl?'Alignment is set by the template here':TIP[b.dataset.k];});
+  bar.querySelectorAll('[data-k=ul],[data-k=ol]').forEach(b=>b.disabled=!list);bar.querySelectorAll('[data-k=ind],[data-k=out],[data-k=hd]').forEach(b=>b.disabled=!n.dataset.ul);listKeys(n);const fk=String(n.dataset.f||'');const inl=getComputedStyle(n).display==='inline'&&!n.dataset.al;const par=n.parentElement;const solo=!par||par.textContent.replace(/\s+/g,'')===n.textContent.replace(/\s+/g,'');const noAl=!!(opt&&opt.noAlign)||/^heads\./.test(fk)||(inl&&!solo);bar.querySelectorAll('[data-k=left],[data-k=center],[data-k=right],[data-k=justify]').forEach(b=>{b.disabled=noAl;b.title=noAl?'Alignment is set by the template here':TIP[b.dataset.k];});
   bar.style.display='flex';place();sync();}
 function hide(n){if(cur&&n&&cur!==n)return;cur=null;closePal();if(!bar)return;if(bar.classList.contains('dock')){idle();return;}bar.style.display='none';}
-function idle(){if(!bar)return;bar.classList.remove('live');const fl=bar.querySelector('.fn .fl');if(fl){fl.textContent='Font';fl.style.fontFamily='';}bar.querySelectorAll('button[data-k]').forEach(b=>{b.disabled=!(/^(undo|redo)$/.test(b.dataset.k)&&typeof window.SKHIST==='function');b.classList.remove('on');});const ht=bar.querySelector('.hint');if(ht)ht.textContent='Click any text on the CV to format it';}
+function idle(){if(!bar)return;bar.classList.remove('live');const fl=bar.querySelector('.fn .fl');if(fl){fl.textContent='Font';fl.style.fontFamily='';}bar.querySelectorAll('button[data-k]').forEach(b=>{b.disabled=!(/^(undo|redo)$/.test(b.dataset.k)&&typeof window.SKHIST==='function');b.classList.remove('on');});const ht=bar.querySelector('.hint');if(ht)ht.textContent='Click any text on the CV to format it';fitHint();}
 function dock(){const h=document.querySelector('[data-skrt-dock]');const want=h&&innerWidth>640?h:null;if(want){if(!bar)build();if(bar.parentNode!==want){want.appendChild(bar);bar.classList.add('dock');bar.style.top='';bar.style.left='';bar.style.display='flex';if(!cur)idle();}}else if(bar&&bar.classList.contains('dock')){bar.classList.remove('dock');document.body.appendChild(bar);bar.querySelectorAll('button[data-k]').forEach(b=>b.disabled=false);if(!cur)bar.style.display='none';else place();}}
 setInterval(dock,400);addEventListener('resize',dock);
 document.addEventListener('selectionchange',()=>{if(cur&&document.activeElement===cur)sync();});
@@ -234,5 +261,6 @@ function rewrap(old,val){old=String(old==null?'':old);val=String(val==null?'':va
   const out=val.split('\n').map(line=>{const k=line.trim();if(byPlain.has(k))return byPlain.get(k).trim();let h=E(line);
     marks.forEach(mk=>{const et=E(mk.t);const i=h.indexOf(et);if(i<0)return;const before=h.slice(0,i);if((before.match(/</g)||[]).length!==(before.match(/>/g)||[]).length)return;h=before+mk.open+et+mk.close+h.slice(i+et.length);});return h;});
   const res=out.join('<br>');return /<(b|strong|i|em|u|span|font)\b/i.test(res)?res:val;}
-window.SKRT={__full:true,rewrap,reflow,unwrap,fixAmp,clean,isRich,plain,html,toEdit,fromEdit,show,hide,runs,paras,align,numbering,photoPng};
+addEventListener('resize',()=>{try{fitHint();}catch(e){}});
+window.SKRT={__full:true,setKind,lineOp,rewrap,reflow,unwrap,fixAmp,clean,isRich,plain,html,toEdit,fromEdit,show,hide,runs,paras,align,numbering,photoPng};
 })();
