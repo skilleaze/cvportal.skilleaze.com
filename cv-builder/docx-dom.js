@@ -19,12 +19,12 @@ async function imgRun(X,img){const r=img.getBoundingClientRect();const cs=getCom
 // collect runs of an inline subtree
 async function runs(X,node,out,st){
   for(const n of node.childNodes){
-    if(n.nodeType===3){let t=n.nodeValue.replace(/\s+/g,' ');if(!t)continue;const p=n.parentElement;const cs=getComputedStyle(p);if(cs.display==='none')continue;
+    if(n.nodeType===3){if(!n.nodeValue)continue;const p=n.parentElement;const cs=getComputedStyle(p);if(cs.display==='none')continue;const SEG=/^pre/.test(cs.whiteSpace||'')?(n.nextSibling?n.nodeValue:n.nodeValue.replace(/\n+$/,'')).split('\n'):[n.nodeValue];for(let si=0;si<SEG.length;si++){if(si>0){const b=new X.TextRun({break:1});b._br=1;out.push(b);}let t=SEG[si].replace(/\s+/g,' ');if(!t)continue;
       if(!out.length||out[out.length-1]._br)t=t.replace(/^ /,'');if(!t)continue;
       if(cs.textTransform==='uppercase')t=t.toUpperCase();else if(cs.textTransform==='lowercase')t=t.toLowerCase();
       const o={text:t,font:fam(cs),size:hp(parseFloat(cs.fontSize)||14),bold:(parseInt(cs.fontWeight)||400)>=600,italics:cs.fontStyle==='italic',color:hex(cs.color)||'000000'};
       const ls=parseFloat(cs.letterSpacing);if(ls)o.characterSpacing=tw(ls);{let u=false,s=false;for(let de=p;de&&de.nodeType===1&&!/^(LI|P|DIV|TD|TH|H[1-6]|BODY)$/.test(de.tagName);de=de.parentElement){const dl=getComputedStyle(de).textDecorationLine||'';if(/underline/.test(dl))u=true;if(/line-through/.test(dl))s=true;}if(!u&&/underline/.test(cs.textDecorationLine||''))u=true;if(u)o.underline={};if(s)o.strike=true;}
-      const r=new X.TextRun(o);out.push(r);}
+      const r=new X.TextRun(o);out.push(r);}}
     else if(n.nodeType===1){if(!visible(n)&&n.tagName!=='BR')continue;
       if(n.tagName==='BR'){const r=new X.TextRun({break:1});r._br=1;out.push(r);continue;}
       if(n.tagName==='IMG'){const ir=await imgRun(X,n);if(ir)out.push(ir);continue;}
