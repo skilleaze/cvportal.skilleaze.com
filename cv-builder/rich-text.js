@@ -51,14 +51,14 @@ function fromEdit(n,multiline){let h=clean(n.innerHTML).replace(/&nbsp;/g,' ');h
   if(!multiline)h=h.replace(/<br>/g,' ');h=h.trim();if(!plain(h).trim())return '';return al&&al!=='left'?'<span style="display:block;text-align:'+al+'">'+h+'</span>':h;}
 
 /* ---------- toolbar ---------- */
-const I={s:'<path d="M16 4H9a3 3 0 0 0-2.83 4"/><path d="M14 12a4 4 0 0 1 0 8H6"/><path d="M4 12h16"/>',fsUp:'<path d="M3.5 13h6"/><path d="m2 16 4.5-9 4.5 9"/><path d="M18 16V7"/><path d="m14 11 4-4 4 4"/>',fsDown:'<path d="M3.5 13h6"/><path d="m2 16 4.5-9 4.5 9"/><path d="M18 7v9"/><path d="m14 12 4 4 4-4"/>',clear:'<path d="m7 21-4.3-4.3a1 1 0 0 1 0-1.4l9.6-9.6a1 1 0 0 1 1.4 0l5.6 5.6a1 1 0 0 1 0 1.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/>',undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',redo:'<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',
+const I={s:'<path d="M16 4H9a3 3 0 0 0-2.83 4"/><path d="M14 12a4 4 0 0 1 0 8H6"/><path d="M4 12h16"/>',fsUp:'<path d="M3.5 13h6"/><path d="m2 16 4.5-9 4.5 9"/><path d="M18 16V7"/><path d="m14 11 4-4 4 4"/>',fsDown:'<path d="M3.5 13h6"/><path d="m2 16 4.5-9 4.5 9"/><path d="M18 7v9"/><path d="m14 12 4 4 4-4"/>',join:'<path d="M4 6h11a4 4 0 0 1 0 8H8"/><path d="m11 11-3 3 3 3"/><path d="M4 20h8"/>',clear:'<path d="m7 21-4.3-4.3a1 1 0 0 1 0-1.4l9.6-9.6a1 1 0 0 1 1.4 0l5.6 5.6a1 1 0 0 1 0 1.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/>',undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',redo:'<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',
  b:'<path d="M6 4h8a4 4 0 0 1 0 8H6z"/><path d="M6 12h9a4 4 0 0 1 0 8H6z"/>',i:'<path d="M19 4h-9M14 20H5M15 4 9 20"/>',u:'<path d="M6 4v6a6 6 0 0 0 12 0V4"/><path d="M4 20h16"/>',
  color:'<path d="m5 16 7-13 7 13"/><path d="M7.5 11.5h9"/>',left:'<path d="M3 6h18M3 12h12M3 18h16"/>',center:'<path d="M3 6h18M6 12h12M4 18h16"/>',right:'<path d="M3 6h18M9 12h12M5 18h16"/>',justify:'<path d="M3 6h18M3 12h18M3 18h18"/>',
  ul:'<path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4" cy="6" r="1.2"/><circle cx="4" cy="12" r="1.2"/><circle cx="4" cy="18" r="1.2"/>',ol:'<path d="M10 6h11M10 12h11M10 18h11"/><path d="M4 4v4M3 8h2M3 12.5a1 1 0 0 1 2 0c0 .8-2 1.5-2 2.5h2M3 17h1.5a1 1 0 0 1 0 2H3"/>',
  ind:'<path d="M21 6H11M21 12H11M21 18H11"/><path d="m3 8 4 4-4 4"/>',out:'<path d="M21 6H11M21 12H11M21 18H11"/><path d="m7 8-4 4 4 4"/>',hd:'<path d="M4 5v14M14 5v14M4 12h10"/><path d="M18 9h3M19.5 9v10"/>',
  link:'<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',unlink:'<path d="M18.8 13.2 21 11a5 5 0 0 0-7-7l-2.2 2.2M5.2 10.8 3 13a5 5 0 0 0 7 7l2.2-2.2M8 2v3M2 8h3M16 22v-3M22 16h-3"/>'};
-const TIP={s:'Strikethrough',fsUp:'Larger text',fsDown:'Smaller text',font:'Font',undo:'Undo',redo:'Redo',b:'Bold',i:'Italic',u:'Underline',color:'Text colour',left:'Align left',center:'Align centre',right:'Align right',justify:'Justify',ul:'Bullets on / off for the selected lines',ol:'Numbered list',ind:'Sub-bullet (Tab)',out:'Back to a main bullet (Shift+Tab)',hd:'Heading line (no bullet)',link:'Add link',unlink:'Remove link',clear:'Clear formatting'};
-const GROUPS=[['undo','redo'],['font','fsDown','fsUp'],['b','i','u','s','color'],['left','center','right','justify'],['ul','ol','ind','out','hd'],['link','unlink','clear']];
+const TIP={s:'Strikethrough',fsUp:'Larger text',fsDown:'Smaller text',font:'Font',undo:'Undo',redo:'Redo',b:'Bold',i:'Italic',u:'Underline',color:'Text colour',left:'Align left',center:'Align centre',right:'Align right',justify:'Justify',ul:'Bullets on / off for the selected lines',ol:'Numbered list',ind:'Sub-bullet (Tab)',out:'Back to a main bullet (Shift+Tab)',hd:'Heading line (no bullet)',link:'Add link',unlink:'Remove link',clear:'Clear formatting',join:'Join broken lines (text split across lines when it was copied)'};
+const GROUPS=[['undo','redo'],['font','fsDown','fsUp'],['b','i','u','s','color'],['left','center','right','justify'],['ul','ol','ind','out','hd'],['link','unlink','clear','join']];
 let bar=null,pal=null,cur=null,accent='#042D7C';
 function css(){if(document.getElementById('skrt-css'))return;const s=document.createElement('style');s.id='skrt-css';s.textContent=`
 .skrt{position:fixed;z-index:2147482000;display:flex;align-items:center;gap:2px;background:#FFFFFF;border:1px solid #E3E4E8;border-radius:14px;box-shadow:0 14px 36px rgba(4,45,124,.16);padding:5px;font-family:Lato,system-ui,sans-serif;max-width:calc(100vw - 16px);overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
@@ -89,6 +89,7 @@ function build(){css();bar=document.createElement('div');bar.className='skrt';ba
   bar.addEventListener('touchend',e=>{const b=e.target.closest('button[data-k]');if(!b||b.disabled)return;e.preventDefault();if(!cur){if(/^(undo|redo)$/.test(b.dataset.k))hist(b.dataset.k);return;}run(b.dataset.k,b);});}
 function hist(k){/* app-level undo/redo (whole CV: lists, page setup, edits) */if(typeof window.SKHIST!=='function')return false;if(cur){const n=cur;try{n.blur();}catch(e){}setTimeout(()=>window.SKHIST(k),60);return true;}return window.SKHIST(k);}
 function run(k,btn){const n=cur;if(!n)return;n.focus({preventScroll:true});
+  if(k==='join'){const f=n.closest('[data-f]')||n;f.dispatchEvent(new CustomEvent('skrt-join',{bubbles:false}));return;}
   if(k==='color'){openPal(btn);return;}
   if(k==='font'){if(pal){closePal();return;}openFont(btn);return;}
   if(['left','center','right','justify'].includes(k)){n.dataset.al=k==='left'?'':k;n.style.textAlign=k==='left'?'':k;if(k!=='left'&&getComputedStyle(n).display==='inline')n.style.display='block';sync();return;}
@@ -261,6 +262,36 @@ function rewrap(old,val){old=String(old==null?'':old);val=String(val==null?'':va
   const out=val.split('\n').map(line=>{const k=line.trim();if(byPlain.has(k))return byPlain.get(k).trim();let h=E(line);
     marks.forEach(mk=>{const et=E(mk.t);const i=h.indexOf(et);if(i<0)return;const before=h.slice(0,i);if((before.match(/</g)||[]).length!==(before.match(/>/g)||[]).length)return;h=before+mk.open+et+mk.close+h.slice(i+et.length);});return h;});
   const res=out.join('<br>');return /<(b|strong|i|em|u|span|font)\b/i.test(res)?res:val;}
+
+/* Broken-line repair: text copied from a PDF or another tool often keeps the source's line wraps
+   ("...experience in" / "Neurosurgical ICU ..."), so one sentence shows as two lines or two bullets.
+   Joins a line to the one above only when the sentence clearly continues, and drops AI marker tags
+   such as "[expanded]". mode 'para' = paragraph field (summary), 'list' = bullet / item field. */
+const AITAG=/[ \t]*\[(?:expanded|rewritten|added|new|edited|improved|revised|enhanced|updated|optimi[sz]ed|tailored|quantified|ai(?:[- ]?(?:generated|written|added|enhanced))?)\]/gi;
+function joinLines(v,mode){if(v==null)return v;v=String(v);const v0=v;const P=l=>plain(l).replace(/[\u200b\u200c\u2060]/g,'').replace(/\u00a0/g,' ').trim();
+  /* tag-only lines (e.g. a lone "[expanded]") go; other lines just lose the tag */
+  v=v.split('\n').map(l=>{if(!AITAG.test(l)){AITAG.lastIndex=0;return l;}AITAG.lastIndex=0;const t=l.replace(AITAG,'');return P(t)===''&&P(l)!==''?null:t;}).filter(l=>l!==null).join('\n');
+  const marked=l=>/^[\u200b\u200c\u2060]/.test(l)||/^\s*#{1,3}\s/.test(l)||/^\s*<b>[^<]*<\/b>\s*$/.test(l);
+  const bstart=t=>/^([•●▪■◦○·*–»✓✔➢➤►]|-\s|\d{1,2}[.)]\s)/.test(t);
+  const CONN=/(,|\b(and|or|of|to|the|in|with|for|a|an|by|on|at|from|as|into|through|including|such as|via|its|their|our|your)|&|[–-])$/;const LBL=/^[A-Z][A-Za-z /&().'-]{1,32}:\s/;
+  const SPLIT=/<\/span>\s*(?=<span style="display:block)/;
+  const segs=l=>l.split(SPLIT).map((x,k,a)=>k<a.length-1?x+'</span>':x);
+  const L=v.split('\n');const mx=Math.max(0,...L.flatMap(l=>segs(l).map(x=>P(x).length)));
+  const ok=(prev,cur)=>{const pp=P(prev),pc=P(cur);if(!(pp&&pc)||marked(cur)||/^\s*#{1,3}\s/.test(prev)||bstart(pc)||/:$/.test(pp)||LBL.test(pc))return false;
+    const end=/[.!?]["')\]]?$/.test(pp);
+    return (/^[a-z(]/.test(pc)&&!end)||(!end&&CONN.test(pp))||(mx>=60&&mx<=140&&pp.length>=0.8*mx&&(mode==='para'?true:(!end&&pc.length<=0.6*mx&&/[.!?]$/.test(pc))));};
+  const W=/^(<span style="display:block[^"]*">)([\s\S]*)<\/span>$/;
+  const glueTo=(prev,cur)=>{const g=/[A-Za-z]-$/.test(P(prev))?'':' ';const a=prev.match(W),b=cur.match(W);
+    return a&&b?a[1]+a[2].replace(/\s+$/,'')+g+b[2].replace(/^\s+/,'')+'</span>':a?a[1]+a[2].replace(/\s+$/,'')+g+cur.replace(/^\s+/,'')+'</span>':prev.replace(/\s+$/,'')+g+(b?b[2]:cur).replace(/^\s+/,'');};
+  /* inside one line: two block spans show as two lines; merge only where the sentence continues */
+  const L2=L.map(l=>{const S=segs(l);if(S.length<2)return l;const o=[S[0]];const raw=l.split(SPLIT);for(let k=1;k<S.length;k++){const p=o[o.length-1],c=S[k];const a=p.match(W),b=c.match(W);if(a&&b&&a[1]===b[1]&&ok(p,c))o[o.length-1]=glueTo(p,c);else o.push(c);}return o.length===S.length?l:o.join(' ');});
+  const out=[L2[0]];
+  for(let i=1;i<L2.length;i++){const prev=out[out.length-1],cur=L2[i];if(ok(prev,cur))out[out.length-1]=glueTo(prev,cur);else out.push(cur);}
+  const r=out.join('\n');return r===v0?v0:r;}
+document.addEventListener('paste',e=>{const n=e.target&&e.target.closest&&e.target.closest('[data-f][contenteditable="true"],[data-f][contenteditable=""]');if(!n||!e.clipboardData)return;
+  const t=e.clipboardData.getData('text/plain');if(!t||!/\n/.test(t)&&!AITAG.test(t)){AITAG.lastIndex=0;return;}AITAG.lastIndex=0;
+  const f=n.dataset.f||'';const r=joinLines(t.replace(/\r\n?/g,'\n'),/summary|profile|objective/i.test(f)?'para':'list');if(r===t.replace(/\r\n?/g,'\n'))return;
+  e.preventDefault();try{document.execCommand('insertText',false,r);}catch(x){}},true);
 addEventListener('resize',()=>{try{fitHint();}catch(e){}});
-window.SKRT={__full:true,setKind,lineOp,rewrap,reflow,unwrap,fixAmp,clean,isRich,plain,html,toEdit,fromEdit,show,hide,runs,paras,align,numbering,photoPng};
+window.SKRT={__full:true,joinLines,setKind,lineOp,rewrap,reflow,unwrap,fixAmp,clean,isRich,plain,html,toEdit,fromEdit,show,hide,runs,paras,align,numbering,photoPng};
 })();
