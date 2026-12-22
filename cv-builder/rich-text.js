@@ -277,7 +277,7 @@ function joinLines(v,mode){if(v==null)return v;v=String(v);const v0=v;const P=l=
   const SPLIT=/<\/span>\s*(?=<span style="display:block)/;
   const segs=l=>l.split(SPLIT).map((x,k,a)=>k<a.length-1?x+'</span>':x);
   const L=v.split('\n');const mx=Math.max(0,...L.flatMap(l=>segs(l).map(x=>P(x).length)));
-  const ok=(prev,cur)=>{const pp=P(prev),pc=P(cur);if(!(pp&&pc)||marked(cur)||/^\s*#{1,3}\s/.test(prev)||bstart(pc)||/:$/.test(pp)||LBL.test(pc))return false;
+  const CAPS=t=>/[A-Z]{3}/.test(t)&&t===t.toUpperCase();const ok=(prev,cur)=>{const pp=P(prev),pc=P(cur);if(mode==='raw'&&(CAPS(pp)||CAPS(pc)||/[|@]|\b(19|20)\d{2}\b/.test(pc)))return false;if(!(pp&&pc)||marked(cur)||/^\s*#{1,3}\s/.test(prev)||bstart(pc)||/:$/.test(pp)||LBL.test(pc))return false;
     const end=/[.!?]["')\]]?$/.test(pp);
     return (/^[a-z(]/.test(pc)&&!end)||(!end&&CONN.test(pp))||(mx>=60&&mx<=140&&pp.length>=0.8*mx&&(mode==='para'?true:(!end&&pc.length<=0.6*mx&&/[.!?]$/.test(pc))));};
   const W=/^(<span style="display:block[^"]*">)([\s\S]*)<\/span>$/;
