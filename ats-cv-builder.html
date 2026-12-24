@@ -39,16 +39,16 @@ var ps=ls.join('\n').split(/\n\s*\n/).map(function(p){return p.trim().replace(/^
 <title>Skilleaze Internal CV Portal · ATS CV</title><meta name="robots" content="noindex,nofollow">
 
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Lato:wght@400;700;900&family=Open+Sans:wght@400;700&display=swap" rel="stylesheet">
-<script src="./cv-builder/sk-update.js?v=20261222.2"></script>
-<script src="./cv-builder/cv-engine.js?v=20261222.2"></script>
+<script src="./cv-builder/sk-update.js?v=20261224.1"></script>
+<script src="./cv-builder/cv-engine.js?v=20261224.1"></script>
 <script src="./cv-builder/muneez.js?v=20261109.2"></script>
 <script src="./cv-builder/portal-config.js?v=20261109.2"></script>
 <script src="./cv-builder/portal-store.js?v=20261110.2"></script>
-<script src="./cv-builder/rich-text.js?v=20261222.2"></script>
+<script src="./cv-builder/rich-text.js?v=20261224.1"></script>
 <script src="./cv-builder/photo-crop.js?v=20261109.2"></script>
 <script src="./cv-builder/sk-ui.js?v=20261109.2"></script>
 <script src="./cv-builder/pdf-export.js?v=20261208.1"></script>
-<script src="./cv-builder/docx-dom.js?v=20261222.2"></script>
+<script src="./cv-builder/docx-dom.js?v=20261224.1"></script>
 <script src="./cv-builder/import-check.js?v=20261208.1"></script>
 <script src="./cv-builder/cv-import.js?v=20261208.1"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -546,7 +546,7 @@ const SAMPLE={name:'Aisha Rahman',title:'Digital Marketing Executive',sub:'Paid 
  edu:[{deg:'BBA, Marketing',school:'University of Sharjah',yrs:'2017 – 2021'}],langs:'English (Fluent), Arabic (Native), Hindi (Conversational)',extra:[{title:'Certifications',items:'Google Ads Search Certification\nMeta Certified Digital Marketing Associate'}],photo:''};
 const STEPS=['Contact','Summary','Experience','Skills','Education','More'];
 const STOP=new Set('a an and are as at be by for from has have in is it of on or our that the to we will with you your this their they who what which job role work working team ability able experience years year strong skills skill including within across using use new must should can may also other all any etc per more such well good great based required requirements responsibilities candidate looking join company plus preferred minimum excellent knowledge understanding help ensure provide support'.split(' '));
-const VERBS=/^(led|built|managed|launched|grew|increased|reduced|cut|drove|delivered|designed|developed|created|improved|implemented|ran|achieved|generated|coordinated|produced|negotiated|optimised|optimized|automated|analysed|analyzed|owned|scaled|trained|mentored|introduced|streamlined|rebuilt|established|lowered|raised|won|handled|supported|organised|organized|planned|executed|directed|oversaw|spearheaded|boosted|secured|prepared|conducted|wrote|maintained|resolved|lifted|doubled|tripled|saved|partnered)\b/i;
+const VERBS=/^(carries\s+out|carry\s+out|oversees|oversee|leads|lead|builds|build|runs|run|writes|write|drives|drive|sells|sell|teaches|teach|draws|draw|makes|make|administered|collaborated|restructured|consolidated|standardised|standardized|commissioned|photographed|implemented|coordinated|streamlined|established|spearheaded|carried\s+out|facilitated|accelerated|interpreted|transformed|centralised|centralized|constructed|negotiated|introduced|maintained|supervised|calculated|controlled|documented|identified|reconciled|forecasted|configured|integrated|engineered|cultivated|counselled|instructed|championed|formulated|translated|simplified|modernised|modernized|dispatched|prescribed|fabricated|demolished|visualised|visualized|researched|increased|delivered|developed|generated|optimised|optimized|automated|supported|organised|organized|conducted|partnered|monitored|inspected|performed|completed|estimated|installed|processed|scheduled|evaluated|presented|purchased|counseled|consulted|recruited|onboarded|motivated|pioneered|initiated|published|digitised|digitized|diagnosed|dispensed|assembled|excavated|launched|designed|improved|achieved|produced|analysed|analyzed|mentored|executed|directed|prepared|resolved|enforced|obtained|provided|assisted|operated|reviewed|verified|reported|assessed|budgeted|forecast|compiled|upgraded|deployed|migrated|modelled|surveyed|measured|supplied|procured|expanded|educated|inspired|composed|revamped|attended|answered|welcomed|repaired|serviced|sketched|rendered|managed|reduced|created|trained|rebuilt|lowered|handled|planned|oversaw|boosted|secured|doubled|tripled|ensured|tracked|liaised|audited|drafted|updated|modeled|sourced|advised|devised|crafted|cleared|greeted|treated|erected|scaled|raised|lifted|tested|served|guided|headed|closed|taught|edited|nursed|welded|poured|filmed|built|drove|owned|wrote|saved|hired|cared|grew|sold|drew|led|cut|ran|won)\b/i;
 const b64e=s=>btoa(unescape(encodeURIComponent(s)));const b64d=s=>decodeURIComponent(escape(atob(s)));
 const uid=()=>Math.random().toString(36).slice(2,10);
 const esc=t=>String(t??'').replace(/&/g,'&amp;').replace(/</g,'&lt;');
@@ -810,24 +810,32 @@ class Component extends DCLogic {
     this.setState({fixNotes:[...new Set(left)].slice(0,6).join('\n')});this.flash('ATS score '+before+' → '+A.score+(via==='local'?' (AI offline: basic fixes only)':'')+'. Undo is available.');
     }catch(e){this.flash('Could not fix: '+e.message);}this.setState({busy:''});}
   undoAi(){const u=this.state.undo;if(!u)return;this.lastKey='';this.setState(x=>({cvs:x.cvs.map(c=>{if(c.id!==u.id)return c;const n=Object.assign({},c,{data:u.data,margin:u.margin,updated:Date.now()});['fitN','tight','src'].forEach(k=>{if(u[k]===undefined)delete n[k];else n[k]=u[k];});return n;}),undo:null,fixNotes:''}));this.flash('Undone.');}
-  ats(cv,opt){opt=opt||{};const D=this.toD(cv.data);const bul=D.exp.flatMap(e=>e.b);const words=(D.summary.match(/\S+/g)||[]).length;
+  ats(cv,opt){opt=opt||{};const D=this.toD(cv.data);const PL=x=>String(x==null?'':x).replace(/<br\s*\/?>/gi,' ').replace(/<[^>]+>/g,'').replace(/&nbsp;|\u00a0/g,' ').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#0?39;/g,"'").replace(/[\u200b\u200c\u2060\ufeff]/g,'').replace(/^[\s•▪●◦\-–*]+/,'').replace(/\s+/g,' ').trim();
+    /* only real job-style bullets are scored: headings (## ...), paragraph lines and short labels ("Key Responsibilities:") are skipped, and formatting markup is removed first */
+    const LN=l=>{const r=String(l==null?'':l);if(/^\s*#{1,3}\s/.test(r)||/^\u200b/.test(r))return '';const t=PL(r);return /:$/.test(t)&&t.split(' ').length<=6?'':t;};
+    const XB=D.exp.map(e=>(e.b||[]).map(LN).filter(Boolean));const PRJ=(D.extra||[]).filter(x=>/project|internship|research|thesis/i.test(PL(x.title||''))).flatMap(x=>(x.items||[]).map(LN).filter(Boolean));
+    const bul=[...XB.flat(),...PRJ];const isP=new Set(PRJ);const WC=b=>(b.match(/\S+/g)||[]).length;
+    const VB=b=>VERBS.test(b)||(()=>{const w=(b.match(/^[A-Za-z]+/)||[''])[0].toLowerCase();if(w.length<3)return false;const c=[w+'d',w+'ed',w.replace(/ies$/,'ied'),w.replace(/es$/,'ed'),w.replace(/s$/,'ed'),w.replace(/s$/,'d'),w+w.slice(-1)+'ed'];return c.some(x=>VERBS.test(x));})()||(isP.has(b)&&/^[^:]{2,80}:\s*\S/.test(b));
+    const NUM=b=>/\d/.test(b.replace(/\b(19|20)\d{2}\b/g,'').replace(/\b\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{2,4}\b/g,''));
+    const vFail=bul.filter(b=>!VB(b)),lFail=bul.filter(b=>WC(b)<6||WC(b)>35),broken=bul.filter(b=>WC(b)<5);
+    const EX=a=>a.slice(0,2).map(b=>'“'+(b.length>70?b.slice(0,67)+'…':b)+'”').join(', ');const words=(D.summary.match(/\S+/g)||[]).length;
     const text=[D.title,D.sub,D.summary,...D.skills.flat(),...D.exp.flatMap(e=>[e.t,e.c,...e.b]),...D.edu.flat(),D.langs,...D.extra.flatMap(x=>[x.title,...x.items])].join(' ').toLowerCase();
-    const metric=bul.length?bul.filter(b=>/\d/.test(b)).length/bul.length:0;const verb=bul.length?bul.filter(b=>VERBS.test(b)).length/bul.length:0;
+    const metric=bul.length?bul.filter(NUM).length/bul.length:0;const verb=bul.length?bul.filter(VB).length/bul.length:0;
     const C=[
      ['Contact details',!!(cv.data.email&&cv.data.phone),'Email and phone are both included.','Add your email and phone number.'],
      ['Job title under your name',!!D.title,'Recruiters and ATS see your target role first.','Add the job title you are applying for.'],
      ['Professional summary',words>=40&&words<=120,`${words} words, a good length.`,`${words} words. Aim for 40–120.`],
      ['Work experience with dates',D.exp.length>0&&D.exp.every(e=>e.d),'Every role has dates.','Add dates (month and year) to every role.'],
-     ['3+ bullets for your latest role',(D.exp[0]?.b.length||0)>=3,'Your latest role is well described.','Add at least 3 achievement bullets to your latest role.'],
+     ['3+ bullets for your latest role',(XB[0]?.length||0)>=3,'Your latest role is well described.','Add at least 3 achievement bullets to your latest role.'],
      ['Measurable results',metric>=.3,`${Math.round(metric*100)}% of bullets include numbers.`,`Only ${Math.round(metric*100)}% of bullets include numbers. Add real figures where you can.`],
-     ['Strong action verbs',verb>=.6,'Bullets start with clear action verbs.','Start bullets with verbs like Led, Built, Reduced, Launched.'],
+     ['Strong action verbs',verb>=.6,'Bullets start with clear action verbs.','Start each bullet with an action verb such as Led, Managed, Prepared or Delivered.'+(vFail.length?' Check: '+EX(vFail)+'.':'')],
      ['Skills section',D.skills.length>0,'Skills are listed and searchable.','Add a skills section with the tools and skills from job ads.'],
      ['Education',D.edu.length>0,'Education is included.','Add your highest qualification.'],
      ['Length: 1–2 pages',(opt.pages||this.state.pages||1)<=2,'Within 2 pages.','Over 2 pages. Trim older roles or bullets.'],
      ['No clichés',!/(hard[- ]?working|team player|go[- ]getter|think outside the box|detail[- ]oriented|self[- ]motivated|dynamic individual|results[- ]driven|responsible for)/i.test(bul.join(' ')+' '+D.summary),'No overused phrases.','Swap phrases like “hardworking”, “team player” or “responsible for” for real results.'],
      ['Professional email',!cv.data.email||!/(\d{4,}|cute|cool|baby|king|queen|love|sexy|boy|girl)/i.test(cv.data.email.split('@')[0]),'Email looks professional.','Use a simple name-based email, e.g. firstname.lastname@gmail.com.'],
      ['Dates on every job',D.exp.length>0&&D.exp.every(e=>/\d{4}/.test(e.d)),'Every role has dates.','Add month and year (e.g. Mar 2022 – Present) to every job.'],
-     ['Bullet length',bul.length>0&&bul.every(b=>b.length>=35&&b.length<=230),'Bullets are a readable length.','Keep each bullet to 1–2 lines: action + what you did + result.'],
+     ['Bullet length',bul.length>0&&lFail.length===0,'Bullets are a readable length.',broken.length?(broken.length===1?'This bullet looks like a broken line: ':broken.length+' bullets look like broken lines: ')+EX(broken)+'. Join it with the bullet above (Join broken lines button on the toolbar).':'Keep each bullet to 1–2 lines (6–35 words): action + what you did + result.'+(lFail.length?' Check: '+EX(lFail)+'.':'')],
      ['No first person',!/\b(i|my|me)\b/i.test(bul.join(' ')+' '+D.summary),'Written without "I" or "my".','Remove "I" and "my" from bullets and summary.']];
     const checks=C.map(([label,ok,good,bad])=>({label,ok,tip:ok?good:bad}));
     let base=checks.filter(c=>c.ok).length/checks.length*100;
