@@ -38,17 +38,17 @@ var ps=ls.join('\n').split(/\n\s*\n/).map(function(p){return p.trim().replace(/^
 <title>Skilleaze Internal CV Portal · Europass CV</title><meta name="robots" content="noindex,nofollow">
 
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Lato:wght@400;700;900&family=Open+Sans:wght@400;700&display=swap" rel="stylesheet">
-<script src="./cv-builder/sk-update.js?v=20261224.1"></script>
-<script src="./cv-builder/cv-engine.js?v=20261224.1"></script>
-<script src="./cv-builder/europass-engine.js?v=20261224.1"></script>
+<script src="./cv-builder/sk-update.js?v=20261224.2"></script>
+<script src="./cv-builder/cv-engine.js?v=20261224.2"></script>
+<script src="./cv-builder/europass-engine.js?v=20261224.2"></script>
 <script src="./cv-builder/muneez.js?v=20261109.2"></script>
 <script src="./cv-builder/portal-config.js?v=20261109.2"></script>
 <script src="./cv-builder/portal-store.js?v=20261110.2"></script>
-<script src="./cv-builder/rich-text.js?v=20261224.1"></script>
+<script src="./cv-builder/rich-text.js?v=20261224.2"></script>
 <script src="./cv-builder/photo-crop.js?v=20261109.2"></script>
 <script src="./cv-builder/sk-ui.js?v=20261109.2"></script>
 <script src="./cv-builder/pdf-export.js?v=20261208.1"></script>
-<script src="./cv-builder/docx-dom.js?v=20261224.1"></script>
+<script src="./cv-builder/docx-dom.js?v=20261224.2"></script>
 <script src="./cv-builder/import-check.js?v=20261208.1"></script>
 <script src="./cv-builder/cv-import.js?v=20261208.1"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -325,7 +325,7 @@ textarea{resize:vertical}
 <main style="max-width:1200px;width:100%;margin:0 auto;padding:32px 20px 96px;box-sizing:border-box;display:flex;flex-direction:column;gap:20px;animation:skb-in .4s ease">
 <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap">
 <div><div style="font-size:13px;font-weight:900;letter-spacing:.14em;color:#053BA0">ATS CHECK · {{ cvLabel }}</div><h1 style="margin:6px 0 0;font-family:'Cormorant Garamond',serif;font-weight:700;font-size:clamp(32px,4vw,46px);color:#042D7C">How your CV scores</h1></div>
-<div style="display:flex;gap:8px;flex-wrap:wrap"><button onClick="{{ fixAll }}" style="background:#FFFFFF;color:#042D7C;border:1px solid #042D7C;border-radius:999px;padding:12px 20px;font:inherit;font-weight:900;font-size:14px;cursor:pointer" style-hover="background:#E9EEF8">{{ fixLbl }}</button><button onClick="{{ goEditCur }}" style="background:#042D7C;color:#FFFFFF;border:none;border-radius:999px;padding:11px 20px;font:inherit;font-weight:900;font-size:14px;cursor:pointer" style-hover="background:#053BA0">Back to editor</button></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button onClick="{{ fixAll }}" style="background:#FFFFFF;color:#042D7C;border:1px solid #042D7C;border-radius:999px;padding:12px 20px;font:inherit;font-weight:900;font-size:14px;cursor:pointer" style-hover="background:#E9EEF8">{{ fixLbl }}</button><button onClick="{{ atsReport }}" title="Download this ATS score as a PDF report to share with the client" style="background:#FFFFFF;color:#042D7C;border:1px solid #042D7C;border-radius:999px;padding:12px 20px;font:inherit;font-weight:900;font-size:14px;cursor:pointer" style-hover="background:#E9EEF8">{{ reportLbl }}</button><button onClick="{{ goEditCur }}" style="background:#042D7C;color:#FFFFFF;border:none;border-radius:999px;padding:11px 20px;font:inherit;font-weight:900;font-size:14px;cursor:pointer" style-hover="background:#053BA0">Back to editor</button></div>
 </div>
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:20px;align-items:start">
 <div style="display:flex;flex-direction:column;gap:16px">
@@ -722,6 +722,39 @@ class Component extends DCLogic {
     const left=(A.checks||[]).filter(c=>!c.ok&&!/length/i.test(c.label||'')).map(c=>c.label+': '+(c.tip||''));
     this.setState({fixNotes:[...new Set(left)].slice(0,6).join('\n')});this.flash('ATS score '+before+' → '+A.score+(via==='local'?' (AI offline: basic fixes only)':'')+'. Undo is available.');
     }catch(e){this.flash('Could not fix: '+e.message);}this.setState({busy:''});}
+  async atsReport(){const cv=this.cvObj();if(!cv||this.state.busy)return;this.setState({busy:'report'});
+    try{await window.SKPDF.ready();const {jsPDF}=window.jspdf;const A=this.ats(cv);const D=cv.data||{};
+      const T=x=>String(x==null?'':x).replace(/<[^>]+>/g,'').replace(/&nbsp;|\u00a0/g,' ').replace(/&amp;/g,'&').replace(/[→⟶]/g,'->').replace(/[✓✔]/g,'').replace(/[^\x20-\x7E\u00A0-\u00FF\u2013\u2014\u2018\u2019\u201C\u201D\u2022\u2026\u20AC]/g,'').replace(/\s+/g,' ').trim();
+      const pdf=new jsPDF({unit:'pt',format:'a4'});const W=595.28,H=841.89,M=48;let y=0;
+      const NAVY=[4,45,124],INK=[44,62,80],MUTE=[91,107,127],GRN=[46,138,92],AMB=[201,161,59],RED=[181,72,72];
+      const col=c=>pdf.setTextColor(c[0],c[1],c[2]);
+      const head=()=>{pdf.setFillColor(...NAVY);pdf.rect(0,0,W,64,'F');pdf.setFont('helvetica','bold');pdf.setFontSize(20);col([255,255,255]);pdf.text('Skilleaze',M,40);pdf.setFont('helvetica','normal');pdf.setFontSize(11);pdf.text('ATS Score Report',W-M,40,{align:'right'});y=96;};
+      const need=h=>{if(y+h>H-60){pdf.addPage();head();}};
+      head();
+      const name=T(D.name)||'Candidate';const role=T(D.title);const dt=new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
+      pdf.setFont('helvetica','bold');pdf.setFontSize(18);col(NAVY);pdf.text(name,M,y);y+=18;
+      pdf.setFont('helvetica','normal');pdf.setFontSize(10.5);col(MUTE);pdf.text([role,'CV '+(cv.code||''),'Checked on '+dt].filter(Boolean).join('   |   '),M,y);y+=30;
+      const sc=A.score,bad=sc<60,mid=sc<80,C=bad?RED:mid?AMB:GRN;
+      pdf.setDrawColor(233,236,241);pdf.setLineWidth(9);pdf.circle(M+46,y+46,40,'S');
+      pdf.setDrawColor(...C);const steps=Math.max(1,Math.round(sc*0.6));pdf.setLineWidth(9);
+      for(let i=0;i<steps;i++){const a0=-Math.PI/2+i/60*2*Math.PI,a1=-Math.PI/2+(i+1)/60*2*Math.PI;pdf.line(M+46+40*Math.cos(a0),y+46+40*Math.sin(a0),M+46+40*Math.cos(a1),y+46+40*Math.sin(a1));}
+      pdf.setFont('helvetica','bold');pdf.setFontSize(28);col(NAVY);pdf.text(String(sc),M+46,y+52,{align:'center'});pdf.setFont('helvetica','normal');pdf.setFontSize(8.5);col(MUTE);pdf.text('out of 100',M+46,y+64,{align:'center'});
+      const vx=M+118;pdf.setFont('helvetica','bold');pdf.setFontSize(15);col(INK);pdf.text(bad?'Needs work before you apply':mid?'Good, a few fixes will help':'Strong and ATS-ready',vx,y+28);
+      pdf.setFont('helvetica','normal');pdf.setFontSize(10);col(MUTE);pdf.text(pdf.splitTextToSize('This score checks the structure and content that applicant tracking systems and recruiters look for. It is a guide, not a guarantee of selection.',W-M-vx),vx,y+46);
+      const passed=A.checks.filter(c=>c.ok).length;pdf.setFont('helvetica','bold');col(INK);pdf.text(passed+' of '+A.checks.length+' checks passed',vx,y+84);y+=118;
+      const section=t=>{need(40);pdf.setFont('helvetica','bold');pdf.setFontSize(12);col(NAVY);pdf.text(t.toUpperCase(),M,y);pdf.setDrawColor(...NAVY);pdf.setLineWidth(.8);pdf.line(M,y+6,W-M,y+6);y+=24;};
+      const item=(ok,label,tip)=>{const tl=pdf.splitTextToSize(T(tip),W-M*2-30);const h=16+tl.length*13+8;need(h);
+        pdf.setFillColor(...(ok?GRN:AMB));pdf.circle(M+8,y-4,8,'F');pdf.setDrawColor(255,255,255);pdf.setLineWidth(1.8);
+        if(ok){pdf.line(M+4,y-4,M+7,y-1);pdf.line(M+7,y-1,M+12.5,y-8);}else{pdf.line(M+8,y-9,M+8,y-3);pdf.line(M+8,y-.6,M+8,y);}
+        pdf.setFont('helvetica','bold');pdf.setFontSize(11);col(INK);pdf.text(T(label),M+26,y);pdf.setFont('helvetica','normal');pdf.setFontSize(10);col(MUTE);pdf.text(tl,M+26,y+14);y+=h;};
+      const fails=A.checks.filter(c=>!c.ok),oks=A.checks.filter(c=>c.ok);
+      if(fails.length){section('To improve ('+fails.length+')');fails.forEach(c=>item(false,c.label,c.tip));y+=6;}
+      section('Passed ('+oks.length+')');oks.forEach(c=>item(true,c.label,c.tip));
+      if(A.pct!=null){y+=6;section('Match to the job description: '+A.pct+'%');const kw=(t,arr,c)=>{if(!arr.length)return;need(40);pdf.setFont('helvetica','bold');pdf.setFontSize(10.5);col(c);pdf.text(t,M,y);y+=14;pdf.setFont('helvetica','normal');pdf.setFontSize(10);col(INK);const l=pdf.splitTextToSize(arr.map(T).join(', '),W-M*2);need(l.length*13);pdf.text(l,M,y);y+=l.length*13+10;};
+        kw('Keywords found in the CV ('+A.matched.length+')',A.matched,GRN);kw('Keywords missing ('+A.missing.length+')',A.missing,RED);}
+      const n=pdf.getNumberOfPages();for(let i=1;i<=n;i++){pdf.setPage(i);pdf.setFont('helvetica','normal');pdf.setFontSize(8.5);col(MUTE);pdf.text('Prepared with the Skilleaze ATS CV Builder. Scores are a guide to ATS readiness, not a guarantee of selection.',M,H-30);pdf.text('Page '+i+' of '+n,W-M,H-30,{align:'right'});}
+      window.SKPDF.save(pdf.output('blob'),name+' - ATS Score Report');this.flash('ATS report downloaded.');
+    }catch(e){this.flash('Could not create the report: '+e.message);}this.setState({busy:''});}
   undoAi(){const u=this.state.undo;if(!u)return;this.lastKey='';this.setState(x=>({cvs:x.cvs.map(c=>{if(c.id!==u.id)return c;const n=Object.assign({},c,{data:u.data,margin:u.margin,updated:Date.now()});['fitN','tight','src'].forEach(k=>{if(u[k]===undefined)delete n[k];else n[k]=u[k];});return n;}),undo:null,fixNotes:''}));this.flash('Undone.');}
   ats(cv){const D=this.toD(cv.data);const PL=x=>String(x==null?'':x).replace(/<br\s*\/?>/gi,' ').replace(/<[^>]+>/g,'').replace(/&nbsp;|\u00a0/g,' ').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#0?39;/g,"'").replace(/[\u200b\u200c\u2060\ufeff]/g,'').replace(/^[\s•▪●◦\-–*]+/,'').replace(/\s+/g,' ').trim();
     /* only real job-style bullets are scored: headings (## ...), paragraph lines and short labels ("Key Responsibilities:") are skipped, and formatting markup is removed first */
@@ -950,7 +983,7 @@ isEl:!!(cv&&window.SKCV&&window.SKCV.DES&&(window.SKCV.DES[cv.tpl||0]||{}).k==='
       curColor,pickCustom:e=>{const val=e.target.value;this.save(c=>{c.color=val;});},
       curFont:cv?(cv.font||(window.SKCV?window.SKCV.DES[cv.tpl||0].f:'Lato')):'Lato',pickFont:e=>{const val=e.target.value;this.save(c=>{c.font=val;});},
       atsScore:A.score,scorePill:`background:${bad?'#F7E9E9':mid?'#FBF4E2':'#E6F2EC'};color:${bad?'#8A2D2D':mid?'#8A6D1F':'#1F6B45'};border:none;border-radius:999px;padding:9px 14px;font:inherit;font-weight:900;font-size:13px;cursor:pointer;white-space:nowrap`,
-      fixLbl:s.busy==='fix'?'Fixing…':'Fix all for ATS',fitLbl:s.busy==='fit'?'Fitting…':'Fit',fitN:String(s.fitN||2),setFitN:e=>this.setState({fitN:e.target.value}),fitPages:()=>this.fitPages(),fixAll:()=>this.fixAll(),undoAi:()=>this.undoAi(),canUndo:!!(s.undo&&cv&&s.undo.id===cv.id),hasSrc:!!(cv&&cv.src),aiPrompt:s.aiPrompt||'',setAiPrompt:e=>this.setState({aiPrompt:e.target.value}),aiPromptKey:e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();this.runPrompt();}},runPrompt:()=>this.runPrompt(),promptLabel:s.busy==='prompt'?'Working…':'Apply',promptNote:s.promptNote||'',
+      fixLbl:s.busy==='fix'?'Fixing…':'Fix all for ATS',atsReport:()=>this.atsReport(),reportLbl:s.busy==='report'?'Preparing…':'Download report',fitLbl:s.busy==='fit'?'Fitting…':'Fit',fitN:String(s.fitN||2),setFitN:e=>this.setState({fitN:e.target.value}),fitPages:()=>this.fitPages(),fixAll:()=>this.fixAll(),undoAi:()=>this.undoAi(),canUndo:!!(s.undo&&cv&&s.undo.id===cv.id),hasSrc:!!(cv&&cv.src),aiPrompt:s.aiPrompt||'',setAiPrompt:e=>this.setState({aiPrompt:e.target.value}),aiPromptKey:e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();this.runPrompt();}},runPrompt:()=>this.runPrompt(),promptLabel:s.busy==='prompt'?'Working…':'Apply',promptNote:s.promptNote||'',
       promptIdeas:['Make the summary more senior','Shorten every bullet','Use British English'].map(t=>({label:t,use:()=>this.setState({aiPrompt:t})})),restoreFull:()=>this.restoreFull(),dateFmt:(cv&&cv.dateFmt)||'keep',dateFmts:[['keep','As typed','No change'],['short','Mar 2023','Recommended'],['long','March 2023','Full month'],['num','03/2023','Numbers'],['year','2023','Year only']].map(([k,l,h])=>{const on=((cv&&cv.dateFmt)||'keep')===k;return {label:l,hint:h,pick:()=>{this.lastKey='';this.save(c=>{c.dateFmt=k;});},style:'all:unset;box-sizing:border-box;cursor:pointer;flex:1 1 120px;min-width:0;padding:10px 12px;border-radius:12px;border:1.5px solid '+(on?'#042D7C':'#E3E4E8')+';background:'+(on?'#EEF2FA':'#FFFFFF')};}),dateSeps:[['–','Mar 2023 – Present'],['to','Mar 2023 to Present'],['-','Mar 2023 - Present']].map(([k,l])=>{const on=((cv&&cv.dateSep)||'–')===k;return {label:l,pick:()=>{this.lastKey='';this.save(c=>{c.dateSep=k;});},style:'all:unset;box-sizing:border-box;cursor:pointer;flex:1 1 120px;min-width:0;padding:10px 12px;border-radius:12px;border:1.5px solid '+(on?'#042D7C':'#E3E4E8')+';background:'+(on?'#EEF2FA':'#FFFFFF')};}),setDateFmt:e=>{const v=e.target.value;this.lastKey='';this.save(c=>{c.dateFmt=v;});},dateSep:(cv&&cv.dateSep)||'–',setDateSep:e=>{const v=e.target.value;this.lastKey='';this.save(c=>{c.dateSep=v;});},
       breakOpts:[['split','Allow splitting'],['keep','Keep each job together']].map(([k,l])=>{const on=((cv&&cv.keep)?'keep':'split')===k;return {label:l,pick:()=>{this.lastKey='';this.save(c=>{c.keep=k==='keep';});},style:'flex:1 1 140px;background:'+(on?'#EEF2FA':'#FFFFFF')+';border:1px solid '+(on?'#042D7C':'#E3E4E8')+';border-radius:12px;padding:10px 12px;font:inherit;font-weight:700;font-size:13px;color:#042D7C;cursor:pointer;text-align:left'};}),
       pageLimits:[[1,'1 page','Fit everything on one page'],[2,'2 pages','Most common'],[3,'3 pages','For long, senior CVs']].map(([k,l,h])=>({label:l,hint:h,on:((cv&&cv.fitN)||2)===k,pick:()=>{this.lastKey='';this.save(c=>{c.fitN=k;c.tight=true;});}})),
