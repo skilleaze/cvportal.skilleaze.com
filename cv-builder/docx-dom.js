@@ -62,7 +62,7 @@ async function cellOf(X,el,width,ctxBg,opt){const cs=getComputedStyle(el);const 
 let __PG=null;
 async function tableOf(X,cont,rows,ctx,opt){const cr=cont.getBoundingClientRect();const L=Math.min(...rows.flatMap(R=>R.items.map(i=>i.getBoundingClientRect().left))),Rr=Math.max(...rows.flatMap(R=>R.items.map(i=>i.getBoundingClientRect().right)));
   /* a full-bleed band (negative margins past the page margins) keeps its real width and starts at the page edge, so the grid, table width and cells agree */
-  const bleed=__PG&&(L<ctx.left-2||Rr>ctx.right+2)&&L>=__PG.left-2&&Rr<=__PG.right+2;
+  const bleed=__PG&&!ctx.cell&&(L<ctx.left-2||Rr>ctx.right+2)&&L>=__PG.left-2&&Rr<=__PG.right+2;
   const W=bleed?Math.max(10,Math.min(Rr,__PG.right)-Math.max(L,__PG.left)):Math.max(10,Math.min(Rr-L,ctx.right-Math.max(L,ctx.left)));const trs=[];let colW=null;
   for(const R of rows){const its=R.items;const cells=[];
     const ws=its.map((it,i)=>{const a=it.getBoundingClientRect();const nx=i+1<its.length?its[i+1].getBoundingClientRect().left:Rr;return Math.max(8,nx-a.left);});
