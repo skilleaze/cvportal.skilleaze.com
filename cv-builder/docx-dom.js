@@ -53,7 +53,7 @@ function rowsOf(kids){const rows=[];kids.forEach(k=>{const r=k.getBoundingClient
   rows.forEach(R=>R.items.sort((a,b)=>a.getBoundingClientRect().left-b.getBoundingClientRect().left));return rows.sort((a,b)=>a.top-b.top);}
 const NOB=X=>({top:{style:X.BorderStyle.NONE,size:0,color:'FFFFFF'},bottom:{style:X.BorderStyle.NONE,size:0,color:'FFFFFF'},left:{style:X.BorderStyle.NONE,size:0,color:'FFFFFF'},right:{style:X.BorderStyle.NONE,size:0,color:'FFFFFF'},insideHorizontal:{style:X.BorderStyle.NONE,size:0,color:'FFFFFF'},insideVertical:{style:X.BorderStyle.NONE,size:0,color:'FFFFFF'}});
 async function cellOf(X,el,width,ctxBg,opt){const cs=getComputedStyle(el);const r=el.getBoundingClientRect();const pl=parseFloat(cs.paddingLeft)||0,pr=parseFloat(cs.paddingRight)||0,pt=parseFloat(cs.paddingTop)||0,pb=parseFloat(cs.paddingBottom)||0;
-  const bg=(el.tagName==='IMG'?null:hex(cs.backgroundColor))||ctxBg;const ctx={left:r.left+pl,right:r.right-pr,last:r.top+pt,bg};
+  const bg=(el.tagName==='IMG'?null:hex(cs.backgroundColor))||ctxBg;const ctx={left:r.left+pl,right:r.right-pr,last:r.top+pt,bg,cell:1};
   let ch=await conv(X,el,ctx,true);if(!ch.length)ch=[new X.Paragraph({children:[]})];
   const c={children:ch,width:{size:tw(width),type:X.WidthType.DXA},margins:{top:tw(pt),bottom:tw(pb),left:tw(pl),right:tw(pr),marginUnitType:X.WidthType.DXA},borders:NOB(X)};
   const bl=parseFloat(cs.borderLeftWidth)||0,blc=hex(cs.borderLeftColor);if(bl>=0.5&&blc)c.borders=Object.assign({},c.borders,{left:{style:X.BorderStyle.SINGLE,size:Math.round(bl*6),color:blc}});
@@ -72,7 +72,7 @@ async function tableOf(X,cont,rows,ctx,opt){const cr=cont.getBoundingClientRect(
     if(!colW)colW=ws.map(w=>tw(w));
     const row={children:cells,cantSplit:false};if(opt&&opt.minH)row.height={value:tw(opt.minH),rule:X.HeightRule.ATLEAST};trs.push(new X.TableRow(row));}
   const before=Math.max(0,rows[0].top-ctx.last);ctx.last=Math.max(...rows.map(R=>R.bottom));
-  const t=new X.Table({rows:trs,width:{size:tw(W),type:X.WidthType.DXA},columnWidths:rows.length===1?colW:undefined,layout:X.TableLayoutType.FIXED,borders:NOB(X),indent:{size:bleed?tw(Math.max(L,__PG.left)-ctx.left):Math.max(0,tw(L-ctx.left)),type:X.WidthType.DXA},margins:{top:0,bottom:0,left:0,right:0}});
+  const t=new X.Table({rows:trs,width:{size:tw(W),type:X.WidthType.DXA},columnWidths:rows.length===1?colW:undefined,layout:X.TableLayoutType.FIXED,borders:NOB(X),indent:{size:bleed?tw(Math.max(L,__PG.left)-(ctx.cell||__PG.ml==null?ctx.left:__PG.ml)):Math.max(0,tw(L-ctx.left)),type:X.WidthType.DXA},margins:{top:0,bottom:0,left:0,right:0}});
   const out=[];if(before>3)out.push(new X.Paragraph({children:[],spacing:{before:0,after:0,line:tw(before),lineRule:X.LineRuleType?X.LineRuleType.EXACT:'exact'}}));out.push(t);return out;}
 async function listItems(X,ul,ctx){const out=[];const ord=ul.tagName==='OL';
   for(const li of [...ul.children].filter(visible)){const cs=getComputedStyle(li);const rs=trimEnd(await runs(X,li,[],null));if(!rs.length)continue;
@@ -137,7 +137,7 @@ async function sections(X,pages,opt){opt=opt||{};const W=opt.w||794,H=opt.h||112
       const wrap=host.firstElementChild;let root=wrap.firstElementChild||wrap;while(root.children.length===1&&blockKids(root).length===1&&!hasOwnText(root)&&!hex(getComputedStyle(root).backgroundColor)&&root.firstElementChild&&root.firstElementChild.getBoundingClientRect().width>=W-2)root=root.firstElementChild;
       const pr=wrap.getBoundingClientRect();__PG={left:pr.left,right:pr.right};const cs=getComputedStyle(root);const rr=root.getBoundingClientRect();
       const pl=(parseFloat(cs.paddingLeft)||0)+(rr.left-pr.left),prr=(parseFloat(cs.paddingRight)||0)+(pr.right-rr.right),pt=(parseFloat(cs.paddingTop)||0)+(rr.top-pr.top),pb=parseFloat(cs.paddingBottom)||0;
-      const bg=hex(cs.backgroundColor);const ctx={left:pr.left+pl,right:pr.right-prr,last:pr.top+pt,bg:bg||'FFFFFF'};
+      __PG.ml=pr.left+pl;const bg=hex(cs.backgroundColor);const ctx={left:pr.left+pl,right:pr.right-prr,last:pr.top+pt,bg:bg||'FFFFFF'};
       let ch=await conv(X,root,ctx,false);if(!ch.length)ch=[new X.Paragraph({children:[]})];
       const sp={page:{size:{width:tw(W),height:tw(H)},margin:{top:tw(pt),bottom:tw(Math.max(pb,8)),left:tw(pl),right:tw(prr),header:0,footer:0}}};
       const fr=[...root.querySelectorAll('*')].find(e=>{const c=getComputedStyle(e);if(!/^(absolute|fixed)$/.test(c.position)||hasText(e))return false;const b=e.getBoundingClientRect();return b.width>W*0.8&&b.height>H*0.8&&['Top','Right','Bottom','Left'].every(s=>(parseFloat(c['border'+s+'Width'])||0)>=0.5);});
