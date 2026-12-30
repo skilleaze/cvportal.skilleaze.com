@@ -59,16 +59,20 @@ async function cellOf(X,el,width,ctxBg,opt){const cs=getComputedStyle(el);const 
   const bl=parseFloat(cs.borderLeftWidth)||0,blc=hex(cs.borderLeftColor);if(bl>=0.5&&blc)c.borders=Object.assign({},c.borders,{left:{style:X.BorderStyle.SINGLE,size:Math.round(bl*6),color:blc}});
   if(bg&&bg!==ctxBg)c.shading={type:X.ShadingType.CLEAR,color:'auto',fill:bg};
   if(opt&&opt.vcenter)c.verticalAlign=X.VerticalAlign.CENTER;return new X.TableCell(c);}
+let __PG=null;
 async function tableOf(X,cont,rows,ctx,opt){const cr=cont.getBoundingClientRect();const L=Math.min(...rows.flatMap(R=>R.items.map(i=>i.getBoundingClientRect().left))),Rr=Math.max(...rows.flatMap(R=>R.items.map(i=>i.getBoundingClientRect().right)));
-  const W=Math.max(10,Math.min(Rr-L,ctx.right-Math.max(L,ctx.left)));const trs=[];let colW=null;
+  /* a full-bleed band (negative margins past the page margins) keeps its real width and starts at the page edge, so the grid, table width and cells agree */
+  const bleed=__PG&&(L<ctx.left-2||Rr>ctx.right+2)&&L>=__PG.left-2&&Rr<=__PG.right+2;
+  const W=bleed?Math.max(10,Math.min(Rr,__PG.right)-Math.max(L,__PG.left)):Math.max(10,Math.min(Rr-L,ctx.right-Math.max(L,ctx.left)));const trs=[];let colW=null;
   for(const R of rows){const its=R.items;const cells=[];
     const ws=its.map((it,i)=>{const a=it.getBoundingClientRect();const nx=i+1<its.length?its[i+1].getBoundingClientRect().left:Rr;return Math.max(8,nx-a.left);});
     if(ws.length>1){const big=ws.indexOf(Math.max(...ws));ws.forEach((w,i)=>{if(i!==big&&w<160){const add=Math.min(18,ws[big]*0.08);ws[i]+=add;ws[big]-=add;}});}
+    {const tot=ws.reduce((a,b)=>a+b,0);if(tot>W+1){const k=W/tot;for(let i=0;i<ws.length;i++)ws[i]*=k;}}
     for(let i=0;i<its.length;i++)cells.push(await cellOf(X,its[i],ws[i],ctx.bg,{vcenter:opt&&opt.vcenter}));
     if(!colW)colW=ws.map(w=>tw(w));
     const row={children:cells,cantSplit:false};if(opt&&opt.minH)row.height={value:tw(opt.minH),rule:X.HeightRule.ATLEAST};trs.push(new X.TableRow(row));}
   const before=Math.max(0,rows[0].top-ctx.last);ctx.last=Math.max(...rows.map(R=>R.bottom));
-  const t=new X.Table({rows:trs,width:{size:tw(W),type:X.WidthType.DXA},columnWidths:rows.length===1?colW:undefined,layout:X.TableLayoutType.FIXED,borders:NOB(X),indent:{size:Math.max(0,tw(L-ctx.left)),type:X.WidthType.DXA},margins:{top:0,bottom:0,left:0,right:0}});
+  const t=new X.Table({rows:trs,width:{size:tw(W),type:X.WidthType.DXA},columnWidths:rows.length===1?colW:undefined,layout:X.TableLayoutType.FIXED,borders:NOB(X),indent:{size:bleed?tw(Math.max(L,__PG.left)-ctx.left):Math.max(0,tw(L-ctx.left)),type:X.WidthType.DXA},margins:{top:0,bottom:0,left:0,right:0}});
   const out=[];if(before>3)out.push(new X.Paragraph({children:[],spacing:{before:0,after:0,line:tw(before),lineRule:X.LineRuleType?X.LineRuleType.EXACT:'exact'}}));out.push(t);return out;}
 async function listItems(X,ul,ctx){const out=[];const ord=ul.tagName==='OL';
   for(const li of [...ul.children].filter(visible)){const cs=getComputedStyle(li);const rs=trimEnd(await runs(X,li,[],null));if(!rs.length)continue;
@@ -131,7 +135,7 @@ async function sections(X,pages,opt){opt=opt||{};const W=opt.w||794,H=opt.h||112
       const imgs=[...host.querySelectorAll('img')];await Promise.race([Promise.all([document.fonts?document.fonts.ready:1,...imgs.map(i=>i.complete?1:new Promise(r=>{i.onload=i.onerror=r;}))]),new Promise(r=>setTimeout(r,2500))]);
       avatars(host);heads(host);
       const wrap=host.firstElementChild;let root=wrap.firstElementChild||wrap;while(root.children.length===1&&blockKids(root).length===1&&!hasOwnText(root)&&!hex(getComputedStyle(root).backgroundColor)&&root.firstElementChild&&root.firstElementChild.getBoundingClientRect().width>=W-2)root=root.firstElementChild;
-      const pr=wrap.getBoundingClientRect();const cs=getComputedStyle(root);const rr=root.getBoundingClientRect();
+      const pr=wrap.getBoundingClientRect();__PG={left:pr.left,right:pr.right};const cs=getComputedStyle(root);const rr=root.getBoundingClientRect();
       const pl=(parseFloat(cs.paddingLeft)||0)+(rr.left-pr.left),prr=(parseFloat(cs.paddingRight)||0)+(pr.right-rr.right),pt=(parseFloat(cs.paddingTop)||0)+(rr.top-pr.top),pb=parseFloat(cs.paddingBottom)||0;
       const bg=hex(cs.backgroundColor);const ctx={left:pr.left+pl,right:pr.right-prr,last:pr.top+pt,bg:bg||'FFFFFF'};
       let ch=await conv(X,root,ctx,false);if(!ch.length)ch=[new X.Paragraph({children:[]})];
