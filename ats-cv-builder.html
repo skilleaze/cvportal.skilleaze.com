@@ -39,16 +39,16 @@ var ps=ls.join('\n').split(/\n\s*\n/).map(function(p){return p.trim().replace(/^
 <title>Skilleaze Internal CV Portal · ATS CV</title><meta name="robots" content="noindex,nofollow">
 
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Lato:wght@400;700;900&family=Open+Sans:wght@400;700&display=swap" rel="stylesheet">
-<script src="./cv-builder/sk-update.js?v=20261224.2"></script>
-<script src="./cv-builder/cv-engine.js?v=20261224.2"></script>
+<script src="./cv-builder/sk-update.js?v=20261230.1"></script>
+<script src="./cv-builder/cv-engine.js?v=20261230.1"></script>
 <script src="./cv-builder/muneez.js?v=20261109.2"></script>
 <script src="./cv-builder/portal-config.js?v=20261109.2"></script>
 <script src="./cv-builder/portal-store.js?v=20261110.2"></script>
-<script src="./cv-builder/rich-text.js?v=20261224.2"></script>
+<script src="./cv-builder/rich-text.js?v=20261230.1"></script>
 <script src="./cv-builder/photo-crop.js?v=20261109.2"></script>
 <script src="./cv-builder/sk-ui.js?v=20261109.2"></script>
 <script src="./cv-builder/pdf-export.js?v=20261208.1"></script>
-<script src="./cv-builder/docx-dom.js?v=20261224.2"></script>
+<script src="./cv-builder/docx-dom.js?v=20261230.1"></script>
 <script src="./cv-builder/import-check.js?v=20261208.1"></script>
 <script src="./cv-builder/cv-import.js?v=20261208.1"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -670,14 +670,18 @@ class Component extends DCLogic {
     const PH=['Opening: name the role you are applying for and where you saw it, then one line on why you are a strong fit.','Middle: two or three real achievements from your CV that match what the job asks for. Use numbers where you have them.','Closing: thank them for their time, say you would welcome an interview, and how they can reach you.'];
     const CAL=cv.coverAlign||'left';const body=paras.length?paras.map(p=>'<p style="margin:0 0 13px;text-align:'+CAL+'">'+esc(p).replace(/\n/g,'<br>')+'</p>').join(''):ed?PH.map(p=>'<p data-php style="margin:0 0 13px;color:#9AA3AE">'+p+'</p>').join(''):'';
     const greet=c.greet||('Dear '+(c.to||'Hiring Manager')+',');
-    const html='<div style="width:'+W+'px;height:'+H+'px;box-sizing:border-box;padding:'+M+'px '+pr+'px '+M+'px '+pl+'px;position:relative;overflow:hidden;background:#fff;font-family:\''+F+'\',Arial,sans-serif;color:#222;font-size:14.5px;line-height:1.55">'+aside+head
+    /* sidebar letters: sidebar and letter sit side by side in normal flow (not an absolute overlay), so Word/Pages exports get a clean two-column layout */
+    const asR=!!aside&&/;right:0;width/.test(aside),aW=aside?+((aside.match(/width:(\d+(?:\.\d+)?)px/)||[0,0])[1]):0;
+    const asideF=aside?aside.replace('position:absolute;top:0;bottom:0;'+(asR?'right':'left')+':0;','flex:none;align-self:stretch;'):'';
+    const mainOpen=aside?'<div style="flex:1;min-width:0;box-sizing:border-box;padding:'+M+'px '+(asR?pr-aW:pr)+'px '+M+'px '+(asR?pl:pl-aW)+'px">':'';
+    const html='<div style="width:'+W+'px;height:'+H+'px;box-sizing:border-box;'+(aside?'display:flex;padding:0;':'padding:'+M+'px '+pr+'px '+M+'px '+pl+'px;')+'position:relative;overflow:hidden;background:#fff;font-family:\''+F+'\',Arial,sans-serif;color:#222;font-size:14.5px;line-height:1.55">'+(asR?'':asideF)+mainOpen+head
       
       +'<div style="margin-bottom:20px">'+line('to',c.to,'Hiring manager name (if known)')+line('company',c.company,'Company name')+line('addr',c.addr,'Company address, city')+'</div>'
       +((c.role||ed)?'<div style="font-weight:700;margin-bottom:18px">Re: '+fld('role',c.role,'Job title you are applying for')+'</div>':'')
       +line('greet',greet,'Dear Hiring Manager,','margin-bottom:14px')
       +(ed?'<div data-cl="text" data-body>'+body+'</div>':body)
       +line('close',c.close||'Yours sincerely,','Yours sincerely,','margin-top:10px')
-      +line('sign',(c.sign&&!/^your name$/i.test(c.sign)?c.sign:'')||D.name||'','Your name','font-weight:700;margin-top:30px')+foot+'</div>';
+      +line('sign',(c.sign&&!/^your name$/i.test(c.sign)?c.sign:'')||D.name||'','Your name','font-weight:700;margin-top:30px')+foot+(aside?'</div>'+(asR?asideF:''):'')+'</div>';
     return html;}
   bindCover(el){if(!el.querySelector('style[data-cled]'))el.insertAdjacentHTML('afterbegin','<style data-cled>[data-cl]{outline:1.5px dashed transparent;outline-offset:3px;border-radius:2px;cursor:text;transition:outline-color .15s}[data-cl]:hover{outline-color:#9DB3E0}[data-cl]:focus{outline:2px solid #042D7C;background:rgba(4,45,124,.05)}[data-cl]:empty:before{content:attr(data-ph);color:#9AA3AE}</style>');
     el.querySelectorAll('[data-cl]').forEach(n=>{n.contentEditable='true';n.spellcheck=true;const k=n.dataset.cl;
